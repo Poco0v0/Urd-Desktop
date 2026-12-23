@@ -271,7 +271,6 @@ export function sliceSheet(book: XLSX.WorkBook, sheet: string, range: string): S
     }
     rows.push(row);
   }
-  // 去掉末尾整行为空的行
   while (rows.length > 1 && rows[rows.length - 1].every((x) => !x)) rows.pop();
   const cols = r.e.c - r.s.c + 1;
   const head = Array.from({ length: cols }, (_, i) => XLSX.utils.encode_col(r.s.c + i));

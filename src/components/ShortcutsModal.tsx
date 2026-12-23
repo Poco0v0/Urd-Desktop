@@ -1,4 +1,4 @@
-// Cmd+/ 快捷键总表弹窗（能力 C）。
+// Cmd+/ 快捷键总表弹窗。
 import { CloseIcon } from "./icons";
 import { useRef } from "react";
 import { useModalLayer } from "../modal-layer";

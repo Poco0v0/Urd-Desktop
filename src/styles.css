@@ -434,7 +434,7 @@ html.c2win .top, html.c2win .side-top { -webkit-user-select: none; user-select: 
 .prose ul, .prose ol { padding-left: 1.6em; margin: 0 0 0.9em; } .prose li { margin: 0.25em 0; }
 .prose a { color: var(--link); text-decoration: underline; text-decoration-color: var(--link-underline); text-decoration-thickness: 0.5px; text-underline-offset: 2px; }
 .prose a:hover { text-decoration-color: currentColor; }
-/* 本机路径链接、图片（阶段 0.5）：没有 href，靠 data-path 和点击委托 */
+/* 本机路径链接、图片：没有 href，靠 data-path 和点击委托 */
 .prose .local-link { cursor: pointer; }
 .prose .local-link > code { color: var(--link); }
 .prose .local-img { display: block; margin: 0.4em 0 0.9em; max-width: 100%; }
@@ -771,7 +771,7 @@ html.c2win .top, html.c2win .side-top { -webkit-user-select: none; user-select: 
 
 /* 轮次导航（照 DSH turn-nav.css）：对话边上一条刻度轨，一轮一道短线，行距 24px（跟卡片里的行一样，行才能正好压在刻度上）。
    默认左上角，也可左侧居中 / 右侧居中；轨最高 min(对话区 - 64px, 240px)，即最多 10 轮，多了轨内滚动、两端淡出。
-   指针碰到轨就在原地展开整张卡片，每轮一行；对话区窄于 960px 时隐藏（12-02 从 900 提高，分屏左栏里轨和正文至少隔 50px）。 */
+   指针碰到轨就在原地展开整张卡片，每轮一行；对话区窄于 960px 时隐藏（分屏左栏里轨和正文至少隔 50px）。 */
 .chat-wrap { container-type: inline-size; }
 .turn-rail { position: absolute; top: 16px; left: 12px; width: 28px; max-height: min(max(0px, calc(100% - 64px)), 240px); overflow: hidden; cursor: pointer; z-index: 4; }
 .turn-rail[data-pos="left-center"] { top: 50%; transform: translateY(-50%); }
@@ -980,7 +980,7 @@ select.dlg-input.att-input { padding-right: 6px; }
 .chip:hover, .chip.open { background: var(--hover); color: var(--ink); }
 .chip .chip-trunc { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 .chip select { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-/* 项目文件夹标签：文件夹图标 + 文件夹名（原来用 ▤ 字符，看着像个灰方块） */
+/* 项目文件夹标签：文件夹图标 + 文件夹名 */
 .folder-ico { flex: none; opacity: 0.8; }
 .chip.folder .folder-ico { margin-right: 1px; }
 .meta.folder-tag { display: inline-flex; align-items: center; gap: 4px; }
@@ -1179,7 +1179,7 @@ select.dlg-input.att-input { padding-right: 6px; }
 .ask:not(:focus) .hint { display: none; }
 .ask .left { margin-left: auto; color: var(--ink-3); font-size: var(--fs-s); font-variant-numeric: tabular-nums; flex: none; }
 
-/* 首页（界面第 4 批：DSH classic 居中版 + studio 仪表盘版 + 可选水波纹画布） */
+/* 首页（DSH classic 居中版 + studio 仪表盘版 + 可选水波纹画布） */
 @keyframes hero-rise { from { opacity: 0; transform: translateY(var(--dsh-claude-distance-rise, 12px)); } to { opacity: 1; transform: none; } }
 .primary-pane > .home { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 0 28px 20px; isolation: isolate; }
 .home-ripple-canvas { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
@@ -1255,7 +1255,7 @@ select.dlg-input.att-input { padding-right: 6px; }
 .home-tpl:active { scale: 0.97; }
 .home-quota-empty { padding: 14px 4px; font-size: var(--fs-s); color: var(--ink-3); }
 
-/* ---------- 右侧面板（界面第 5 批外框 + 能力 A：改动 / 文件 / 输出 / 详情） ---------- */
+/* ---------- 右侧面板（改动 / 文件 / 输出 / 详情） ---------- */
 .top .grow { flex: 1; }
 .rpanel-toggle { position: relative; flex: none; }
 /* 工作区收着时有新改动 / 输出：图标右上角一枚小数字 */
@@ -1570,7 +1570,7 @@ div.p-card-head { position: relative; cursor: default; }
   transition: none !important;
 }
 
-/* ---------- 设置中心（能力 B + 界面第 6 批） ---------- */
+/* ---------- 设置中心 ---------- */
 .set-backdrop { position: fixed; inset: 0; z-index: var(--dsh-claude-layer-modal, 100); background: var(--scrim); display: grid; place-items: center; padding: 20px; animation: fade-in var(--dur-feedback) var(--ease) both; }
 .set-modal { width: min(860px, 94vw); height: min(640px, 88vh); display: flex; border-radius: var(--r-l); border: 1px solid var(--border-1); background: var(--canvas); box-shadow: var(--shadow-dlg); overflow: hidden; animation: dlg-in var(--dsh-claude-duration-open) var(--dsh-claude-ease-settle) backwards; }
 .set-nav { width: 176px; flex: none; padding: 14px 10px; background: var(--sidebar); border-right: var(--hairline) solid var(--border-2); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-width: none; }
@@ -1760,7 +1760,7 @@ button.pv-card:not([data-active]):hover { border-color: var(--border-3); }
 .usage-tbl th { background: var(--table-head); font-weight: 600; color: var(--ink-2); }
 .usage-tbl tr:last-child td { border-bottom: 0; }
 
-/* ---------- 界面第 3 批：顶栏、侧栏入口/分组/运行动效/悬停展开、Cmd+K 搜索、Cmd+/ 快捷键 ---------- */
+/* ---------- 顶栏、侧栏入口/分组/运行动效/悬停展开、Cmd+K 搜索、Cmd+/ 快捷键 ---------- */
 .top { container: topbar / inline-size; }
 .top-title-cluster { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
 .top-title-cluster .meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -1867,7 +1867,7 @@ button.pv-card:not([data-active]):hover { border-color: var(--border-3); }
 .keys-row:last-child { border-bottom: 0; }
 .keys-row kbd { flex: none; font: var(--fs-s)/1.2 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink); padding: 3px 7px; border-radius: var(--r-row); border: var(--hairline) solid var(--border-2); background: var(--card); }
 
-/* ---------- 顺序 9（能力 D）：PR/CI 顶栏徽标、应用预览、后台任务、代码审查卡片、/btw 与跨会话弹窗 ---------- */
+/* ---------- PR/CI 顶栏徽标、应用预览、后台任务、代码审查卡片、/btw 与跨会话弹窗 ---------- */
 .pr-chip { display: inline-flex; align-items: center; gap: 4px; height: var(--h-s); padding: 0 8px; border-radius: var(--r-row); border: var(--hairline) solid var(--border-2); background: var(--surface); color: var(--ink-2); font: 500 var(--fs-s)/1 var(--font-code); white-space: nowrap; transition: background var(--dur-feedback), color var(--dur-feedback); }
 .pr-chip:hover, .pr-chip.open { background: var(--hover); color: var(--ink); }
 .pr-chip i { font-style: normal; }
@@ -1906,7 +1906,7 @@ button.pv-card:not([data-active]):hover { border-color: var(--border-3); }
 .p-preview-url:focus { border-color: var(--border-3); }
 .p-preview-chips { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .p-preview-frame { flex: 1; width: 100%; min-height: 360px; border: var(--hairline) solid var(--border-2); border-radius: var(--r-s); background: #fff; }
-/* 预览多标签（阶段 4）：标签条沿用终端的 term-chip；隐藏的 iframe 只是 display:none，页面不卸载 */
+/* 预览多标签：标签条沿用终端的 term-chip */
 .p-preview[hidden], .pv-frames > iframe[hidden] { display: none; }
 .pv-chip-proj { font-size: var(--fs-xs); color: var(--ink-3); flex: 0 1 auto; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pv-frames { position: relative; flex: 1; min-height: 360px; display: flex; flex-direction: column; }
@@ -1936,7 +1936,7 @@ button.pv-card:not([data-active]):hover { border-color: var(--border-3); }
 .pv-sc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pv-sc-steps { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
 .pv-sc-out { margin: 4px 0 0; padding: 6px 8px; border-radius: var(--r-xs); background: var(--code-block); color: var(--ink); font: 11px/1.45 var(--font-code); max-height: 160px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
-/* 成品标签（阶段 1b）：沿用预览栏、p-btn、Popover，不加新配色 */
+/* 成品标签：沿用预览栏、p-btn、Popover，不加新配色 */
 .art-pick { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 60%; flex: 0 1 auto; }
 .art-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ink); }
 .art-gap { flex: 1; }
@@ -1977,7 +1977,7 @@ button.pv-card:not([data-active]):hover { border-color: var(--border-3); }
 .review-loc:hover { text-decoration-color: currentColor; }
 .review-msg { font-size: var(--fs-m); line-height: 1.5; color: var(--ink-2); }
 
-/* /btw 旁路提问横幅与能力 D 弹窗 */
+/* /btw 旁路提问横幅与弹窗 */
 .btw-bar { width: min(776px, calc(100% - 24px)); margin: 0 auto 6px; padding: 7px 12px; border-radius: var(--r-pop); background: var(--accent-soft); color: var(--ink); font-size: var(--fs-s); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
 .df-modal { width: min(560px, 94vw); max-height: 82vh; display: flex; flex-direction: column; border-radius: var(--r-l); border: 1px solid var(--border-1); background: var(--canvas); box-shadow: var(--shadow-dlg); overflow: hidden; animation: dlg-in var(--dsh-claude-duration-open) var(--dsh-claude-ease-settle) backwards; }
 .df-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
@@ -1990,7 +1990,7 @@ button.pv-card:not([data-active]):hover { border-color: var(--border-3); }
 .df-item-sub { flex: none; font-size: var(--fs-s); color: var(--ink-3); }
 .df-acts { display: flex; justify-content: flex-end; gap: 8px; }
 
-/* ---------- 顺序 10：双窗格分屏布局与可拖动分栏 ---------- */
+/* ---------- 双窗格分屏布局与可拖动分栏 ---------- */
 .split-stage { flex: 1; min-height: 0; display: flex; min-width: 0; }
 .primary-pane, .secondary-pane { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 /* 照 DSH width-handle：平时一条细线，指针停住 160ms 后再淡入两头渐隐的灰线（路过不闪），按下立刻出现 */
@@ -2054,7 +2054,7 @@ button.pv-card:not([data-active]):hover { border-color: var(--border-3); }
   @starting-style { .rpanel[data-anim] { margin-inline-end: 0; translate: 100% 0; } }
 }
 
-/* ---- 阶段 2：终端标签 ---- */
+/* ---- 终端标签 ---- */
 .rpanel-head .seg.seg-sm { min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .rpanel-head .seg.seg-sm::-webkit-scrollbar { display: none; }
 .rpanel-head .seg.seg-sm > button { flex: none; white-space: nowrap; }
@@ -2086,7 +2086,7 @@ button.pv-card:not([data-active]):hover { border-color: var(--border-3); }
 .term-empty-btn { margin-top: 12px; }
 .term-others { margin-top: 10px; font-size: var(--fs-s); }
 
-/* ---- 阶段 2：弹出的面板窗口（?popout=） ---- */
+/* ---- 弹出的面板窗口（?popout=） ---- */
 html.popout, html.popout body { background: var(--canvas); }
 .popout-page { height: 100%; display: flex; flex-direction: column; padding: 10px 12px 12px; box-sizing: border-box; }
 .popout-head { display: flex; align-items: center; gap: 10px; flex: none; padding: 0 2px 10px; font-size: var(--fs-m); }
@@ -2095,7 +2095,7 @@ html.popout, html.popout body { background: var(--canvas); }
 .popout-body { flex: 1; min-height: 0; }
 .popout-dock { margin-top: 12px; }
 
-/* ---------- 阶段 3：项目资料、记到项目、设计规范 ---------- */
+/* ---------- 项目资料、记到项目、设计规范 ---------- */
 /* 输入框上方自动带上的项目卡：一行说明 + 卡片 */
 .att-auto-note { flex-basis: 100%; font-size: var(--fs-s); line-height: 16px; color: var(--ink-3); }
 .att-sent:not(.thumbs > *) > .att-auto-note { align-self: flex-end; }

@@ -90,7 +90,7 @@ function CliRow() {
   );
 }
 
-// ---- 1. 通用与权限 ----
+// ---- 通用与权限 ----
 export function GeneralTab() {
   const { prefs, adminNet } = useC2(useShallow((s) => ({ prefs: s.prefs, adminNet: s.adminNet })));
   const { setConsentMode, setLocalPref } = useC2.getState();

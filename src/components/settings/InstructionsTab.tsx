@@ -5,7 +5,7 @@ import { useC2 } from "../../store";
 import { hasBashHint } from "../../windows-bash-hint";
 import { DraftBar } from "../DraftBar";
 
-// ---- 4. 长期指令（/memory） ----
+// ---- 长期指令（/memory） ----
 export function InstructionsTab() {
   const { instructions, instSaving, instNotice, status, account } = useC2(
     useShallow((s) => ({

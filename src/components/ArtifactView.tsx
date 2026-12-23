@@ -193,7 +193,6 @@ export function ArtifactsTab() {
     // meta.versions 变了（加了一版）也要重做，所以依赖 updated
   }, [meta?.id, n, meta?.updated, rev]); // 依赖故意没列全
 
-  // 宿主消息
   useEffect(
     () =>
       attachHost({

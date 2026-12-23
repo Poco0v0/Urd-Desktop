@@ -101,7 +101,7 @@ export function CoreBar() {
   const s = useLink();
   const prompt = useCorePrompt();
   const conn = useC2((x) => x.conn);
-  // 设置还没读到时不知道有没有账号：先不显示，免得每次启动闪一下「还没有账号」
+  // 设置还没读到，理由同 useCorePrompt
   if (conn === "connecting") return null;
   if (prompt.halted) {
     return (

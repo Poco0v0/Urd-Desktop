@@ -53,7 +53,7 @@ export interface BuildOpts {
   /** 单独在浏览器打开：没有宿主，c2.storage 用 localStorage，先放 data 快照 */
   standalone?: boolean;
   data?: Record<string, unknown>;
-  /** 项目设计规范生成的 :root 变量（阶段 3），放在成品自己的样式之前，成品可以覆盖 */
+  /** 项目设计规范生成的 :root 变量，放在成品自己的样式之前，成品可以覆盖 */
   design?: { css: string; v: number } | null;
   /** 第几版（表格用来判断存的编辑是不是在这版上做的） */
   version?: number;

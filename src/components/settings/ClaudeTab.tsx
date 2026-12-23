@@ -3,7 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useC2 } from "../../store";
 import { SettingRow } from "./SettingRow";
 
-// ---- 3. Claude Code 服务器端设置（照 c2-frontend/app.js:2490-2530） ----
+// ---- Claude Code 服务器端设置（照 c2-frontend/app.js:2490-2530） ----
 interface CCField {
   key: string;
   kind: "toggle" | "choice" | "text";

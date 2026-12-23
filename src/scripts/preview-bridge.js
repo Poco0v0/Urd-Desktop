@@ -2,7 +2,7 @@
 // 安全边界：
 // 1. 启动后保持静默，不向任何父窗口广播；只有收到来自 tauri://localhost 父窗口的握手消息（含随机 nonce）后才激活。
 // 2. 激活后所有 postMessage 均固定目标 origin = "tauri://localhost"，绝不使用 "*"，并携带本次文档的 nonce 与 docId。
-// 3. 自用放宽（12-01）：除了上报地址/标题、控制台、文字、元素坐标，也替 c2-preview 点击、填表、执行 JS、滚动到元素。
+// 3. 除了上报地址/标题、控制台、文字、元素坐标，也替 c2-preview 点击、填表、执行 JS、滚动到元素。
 //    这些请求同样只接受 tauri://localhost 父窗口、且 nonce 一致。
 (function () {
   if (window.__c2PreviewBridge || window.parent === window) return;

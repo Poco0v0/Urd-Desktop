@@ -23,7 +23,7 @@ import {
   type McpbInstalledExt,
 } from "../../mcpb";
 
-// ---- 5. MCP 扩展（/mcp + 本机 .mcpb 安装） ----
+// ---- MCP 扩展（/mcp + 本机 .mcpb 安装） ----
 function McpCard({
   s,
   rt,

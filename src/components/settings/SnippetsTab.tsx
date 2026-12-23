@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useC2, type Snippet } from "../../store";
 
-// ---- 6. 提示片段（;name） ----
+// ---- 提示片段（;name） ----
 export function SnippetsTab() {
   const snippets = useC2((s) => s.prefs.snippets);
   const { saveSnippets } = useC2.getState();

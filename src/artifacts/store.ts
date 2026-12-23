@@ -11,7 +11,7 @@ import * as native from "../native";
 import { IS_WIN } from "../paths";
 
 export type ArtKind = "html" | "svg" | "markdown" | "jsx" | "tsx" | "sheet";
-/** 生成这一版时项目的设计规范（阶段 3）：哪个项目、第几版。页面生成时按这一版注入 CSS 变量。 */
+/** 生成这一版时项目的设计规范：哪个项目、第几版。页面生成时按这一版注入 CSS 变量。 */
 export interface ArtDesign {
   project: string;
   v: number;

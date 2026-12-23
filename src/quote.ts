@@ -1,4 +1,4 @@
-// 选中文字引用到输入框（计划-优化第二期 阶段 3）。
+// 选中文字引用到输入框。
 // 主输入框：引用变成一张附件卡（<c2-attachment type="quote">），放进草稿的 carried，发送、历史显示、从这里重来都和附件一样走。
 // 分屏右侧的输入框只有文字：插入 > 开头的几行。
 import { rawBlock, type SentAttachment } from "./attach/format";

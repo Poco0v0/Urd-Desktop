@@ -410,7 +410,7 @@ export function Composer({ home }: { home?: boolean }) {
   const holdFor = useRef<{ scope: string; ocr: boolean } | null>(null); // 等上传、附件提取或 OCR 完成再发
   const ocring = atts.some(ocrPending);
   const [held, setHeld] = useState(0); // 选的时候可能刚好识别完了，再看一遍
-  // 项目卡片：新对话带上约定和决定，打字时检索固定资料（阶段 3）
+  // 项目卡片：新对话带上约定和决定，打字时检索固定资料
   const pc = useProjectCards(s.where, !s.current && !s.rewind, text);
   const projBlocks = pc.cards.map((c) => ({ text: c.raw }));
   const hasCards = hasAtt || pc.cards.length > 0;

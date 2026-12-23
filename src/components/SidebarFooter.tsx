@@ -1,4 +1,4 @@
-// 侧栏底栏：额度条、切换账号菜单、设置入口与快速外观（从 Sidebar.tsx 拆出；使用统一 useTheme，不再持有过期主题副本覆盖设置页）。
+// 侧栏底栏：额度条、切换账号菜单、设置入口与快速外观。
 import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { isCoreMode, isEmbedded } from "../bridge";

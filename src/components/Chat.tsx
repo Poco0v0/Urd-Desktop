@@ -1,4 +1,4 @@
-// 对话流（DSH 第 1 批：chat-send 回弹、chat-reveal 渐显、chat-wait 三态波浪等待行+超时、message-actions、turn-nav 当前态+落点标记、row-skip）。
+// 对话流（照 DSH：chat-send 回弹、chat-reveal 渐显、chat-wait 等待行、message-actions、turn-nav 当前态+落点标记、row-skip）。
 import {
   BookmarkIcon,
   CheckIcon,
@@ -997,7 +997,6 @@ function ChatView({ scope, findRequest, closeFind }: FindHostProps & { scope: st
     } else setBelow(true);
     prevH.current = el.scrollHeight;
   }, [items, chatAnchor, current, running]);
-  // 不经过 items 的高度变化（步骤收起的过渡、图片载入、输入框一侧变高变矮）也在画之前摆好
   // 换对话宽度：字重新折行，钉整条回答的顶边不够，读到长回答中间时那一段会被推走。
   // 换档时（还是旧排版）记下屏幕最上面那一段，宽度变了以后把它放回原处
   const widthPin = useRef<{ row: Element; top: number } | null>(null);
@@ -1011,6 +1010,7 @@ function ChatView({ scope, findRequest, closeFind }: FindHostProps & { scope: st
       }),
     [],
   );
+  // 不经过 items 的高度变化（步骤收起的过渡、图片载入、输入框一侧变高变矮）也在画之前摆好
   useEffect(() => {
     const el = box.current,
       c = col.current;

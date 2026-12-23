@@ -7,7 +7,7 @@ import { CoreAccounts, CoreNet } from "../CoreConn";
 import { LimitResets } from "../Cloud";
 import { expiryLeft } from "../../cloud/resets";
 
-// ---- 7. 账号与用量（/cost） ----
+// ---- 账号与用量（/cost） ----
 const fmtTok = (n = 0) =>
   n >= 1_000_000 ? (n / 1_000_000).toFixed(2) + "M" : n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
 const fmtUsd = (n = 0) => "$" + Number(n || 0).toFixed(2);

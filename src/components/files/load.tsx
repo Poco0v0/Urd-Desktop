@@ -32,7 +32,6 @@ export function useLoaded<T>(load: () => Promise<T>, deps: unknown[]): { value?:
   return got;
 }
 
-/** 这里显示不了的文件 */
 export function NoView({ rel, size, why }: { rel: string; size?: number; why?: string }) {
   return (
     <div className="p-empty fv-none">
@@ -59,7 +58,6 @@ export function NoView({ rel, size, why }: { rel: string; size?: number; why?: s
   );
 }
 
-/** 读取中、失败、成功三种 */
 export function Loaded<T>({
   got,
   rel,

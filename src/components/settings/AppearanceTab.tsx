@@ -36,7 +36,7 @@ import type { AppearanceSubTab } from "../../settings-index";
 import { SettingRow } from "./SettingRow";
 import { MotionCards } from "./MotionCards";
 
-// ---- 2. 外观与动效（DSH settings-cards / settings-brand / typeface-cards / settings-zoom 风格） ----
+// ---- 外观与动效（DSH settings-cards / settings-brand / typeface-cards / settings-zoom 风格） ----
 const COLOR_FIELDS: { key: keyof CustomColors; label: string; varName: string; against: string; minRatio: number }[] = [
   { key: "accent", label: "强调色", varName: "--accent", against: "--canvas", minRatio: 3.0 },
   { key: "canvas", label: "背景色", varName: "--canvas", against: "--ink", minRatio: 4.5 },

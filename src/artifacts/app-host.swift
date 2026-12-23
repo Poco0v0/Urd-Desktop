@@ -1,4 +1,4 @@
-// 成品装成的 App 的外壳（阶段 6）：一个窗口里放 WKWebView，显示 Resources/index.html（成品某一版生成的页面）。
+// 成品装成的 App 的外壳：一个窗口里放 WKWebView，显示 Resources/index.html（成品某一版生成的页面）。
 // C2 装 App 时把这份源码编译一次（按内容哈希缓存），复制进 <名字>.app/Contents/MacOS/C2Artifact，ad-hoc 签名。
 //   页面经 c2app:// 自定义协议载入（有正常的 origin，localStorage 之类能用）
 //   c2.storage / c2.download 经 webkit.messageHandlers.c2app（收发 JSON 文字），见 frame-runtime.js 的 app 模式

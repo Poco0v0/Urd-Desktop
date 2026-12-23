@@ -1,6 +1,6 @@
 import { avgTtft, noteTtft } from "../ctx-stats";
 
-/* 照 DSH chat-wait/wait-state.ts：等待行「想得比较久」的门槛（12-02 起不再直接喊暂未响应，见 Chat.tsx Working）是本会话平均首字时间的两倍，最少 10 秒。
+/* 照 DSH chat-wait/wait-state.ts：等待行「想得比较久」的门槛（用在 Chat.tsx 的 Working）是本会话平均首字时间的两倍，最少 10 秒。
    首字时间 = 轮到模型（发出消息 / 工具结果回来）到它第一次出声（思考、回答、调工具）之间的间隔。 */
 export const WAIT_OVERTIME_MS = 10_000;
 /** 轮到模型的那一刻：之后它出声之前都在等它。 */

@@ -1,4 +1,4 @@
-// 收起后的 52px 快捷图标轨（从 Sidebar.tsx 拆出；读取统一 useUiPrefs 与 useTheme）。
+// 收起后的 52px 快捷图标轨。
 import {
   ClockIcon,
   FolderPlusIcon,

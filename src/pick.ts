@@ -1,4 +1,4 @@
-// 阶段 4.2 / 4.3 共用：预览 iframe 认证桥接、点选改代码、控制台日志环形缓冲、防遮挡截图与只读页面查询。
+// 点选和 c2-preview MCP 共用：预览 iframe 认证桥接、点选改代码、控制台日志环形缓冲、防遮挡截图、页面查询和操作。
 // 安全边界：
 // - 宿主先向精确 origin 的预览 iframe 发送含随机 nonce 的 hello 握手；iframe 仅认 tauri://localhost 父窗口。
 // - 双方所有 postMessage 均固定精确 origin（绝不用 "*"），每笔请求绑定 tabId + nonce + docId + 期望响应类型。

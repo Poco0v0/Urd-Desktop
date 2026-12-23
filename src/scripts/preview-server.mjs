@@ -2,7 +2,7 @@
 // C2 预览 MCP（c2-preview）：通过 stdio 与 C2 / Claude Code 通信，通过 127.0.0.1 WebSocket + 一次性口令连到 C2 界面。
 // 零外部依赖（RFC 6455 WebSocket 服务端：强制客户端掩码、限制单帧与分片累计总长 16 MiB、限制并发、断连立即拒绝挂起请求）。
 // 工具：只读的 preview_tabs、preview_console、preview_snapshot、preview_text；
-// 动作（自用放宽 12-01）：preview_click、preview_fill、preview_eval，经页面里的桥接脚本执行。
+// 动作：preview_click、preview_fill、preview_eval，经页面里的桥接脚本执行。
 // 多实例发现文件：在 preview-bus.json 里维护活跃实例列表，退出时只移除自己并保留仍在运行的旧实例。
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -409,7 +409,7 @@ server.on("upgrade", (req, socket) => {
   }
 });
 
-// ---- 多实例感知的 preview-bus.json：退出时只移走自己，保留仍在运行的旧实例 ----
+// ---- preview-bus.json 里的登记和清理 ----
 
 function pidAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;

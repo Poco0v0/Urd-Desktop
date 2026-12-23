@@ -1,7 +1,7 @@
-// 阶段 4.3：c2-preview MCP 的界面侧总线。
+// c2-preview MCP 的界面侧总线。
 // - 定期读 C2Refresh/preview-bus.json（支持多实例数组，优先连最新活跃实例，退出时自动回退到仍在运行的旧实例）。
 // - 响应 MCP 发来的查询：preview_tabs / preview_console / preview_snapshot / preview_text；
-//   以及动作（自用放宽 12-01）：preview_click / preview_fill / preview_eval，经页面里的桥接脚本执行。
+//   以及动作：preview_click / preview_fill / preview_eval，经页面里的桥接脚本执行。
 // - 默认标签优先取当前激活项目的预览标签；若「预览」已弹出成独立窗口，自动经 popout 通道转发到弹出窗口执行。
 // - 不切换 C2 的预览标签；截图带 selector 时元素不在视口里会先让页面滚过去。
 import * as native from "./native";

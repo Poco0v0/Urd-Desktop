@@ -1,4 +1,4 @@
-// 界面第 7 批：DSH sound-cues（WebAudio 合成提示音，三档音量 + 试听）与 attention-notifications（200ms 合并后台系统通知，自动屏蔽底层 C2 重复提醒）。
+// DSH sound-cues（WebAudio 合成提示音，三档音量 + 试听）与 attention-notifications（200ms 合并后台系统通知，自动屏蔽底层 C2 重复提醒）。
 import { isEmbedded, transport } from "./bridge";
 import type { OpenTarget } from "./open-intent";
 

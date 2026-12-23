@@ -1,4 +1,4 @@
-// 阶段 5：MCPB（.mcpb）本机扩展安装与管理。
+// MCPB（.mcpb）本机扩展安装与管理。
 // 首版支持自带依赖的 Node stdio 扩展：安全解包（防路径穿越/符号链接/zip bomb）→ 预览 manifest 与配置 →
 // 独立目录安装（C2Refresh/extensions/<id>/versions/<ver>/）→ 敏感凭据隔离存放 0600 secrets.json →
 // 升级保留旧版且新版启动并列出工具后才切换 → 注册到 C2 / 列出工具 / 试调 / 禁用 / 卸载。

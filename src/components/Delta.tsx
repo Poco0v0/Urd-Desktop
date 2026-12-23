@@ -1,4 +1,3 @@
-/** 加了几行、减了几行；是 0 的不写 */
 export const Delta = ({ added, removed }: { added: number; removed: number }) => (
   <span className="p-delta">
     {added > 0 && <b className="plus">+{added}</b>}

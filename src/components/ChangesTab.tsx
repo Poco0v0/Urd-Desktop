@@ -174,7 +174,6 @@ function Records({
   );
 }
 
-/** 只看一轮 */
 function TurnChangesView({ turn, items }: { turn: TurnView; items: ActivityRecord[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<Record<string, boolean>>({});

@@ -1,4 +1,4 @@
-// 顺序 10：右侧分屏对话窗格（独立时间线、独立实时流、会话切换弹层、互换左右、紧凑单行发送框）。
+// 右侧分屏对话窗格（独立时间线、独立实时流、会话切换弹层、互换左右、紧凑单行发送框）。
 import { ChevronDownIcon, CloseIcon, EnterIcon, FolderIcon, SwapIcon } from "./icons";
 import { WaitDots } from "./WaitDots";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";

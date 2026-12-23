@@ -1,4 +1,4 @@
-// 界面第 4 批：新会话页（DSH classic 居中版 / studio 左上问候+用量与活跃热力面板版 + 可选水波纹背景）。
+// 新会话页（DSH classic 居中版 / studio 左上问候+用量与活跃热力面板版 + 可选水波纹背景）。
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { liveQuota, useC2 } from "../store";

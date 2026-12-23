@@ -250,7 +250,6 @@ export const useC2 = create<C2State>((set, get, api) => {
 
   const appendActivity = bindActivity(set, get);
 
-  /** 没连上，但正在重连：消息先留着，连上自动发 */
   /** 这个对话用的助手叫什么：Claude、ChatGPT、Gemini（通知、/btw 的背景里用） */
   const whoOf = (session: string | null | undefined) =>
     agentName(get().sessions.find((c) => c.id === session)?.agent || "claude");

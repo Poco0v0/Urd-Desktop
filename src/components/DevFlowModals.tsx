@@ -1,4 +1,4 @@
-// 能力 D 弹窗：旁路提问 /btw（Cmd+;）与跨会话引用/发消息。
+// 两个弹窗：旁路提问 /btw（Cmd+;）与跨会话引用/发消息。
 import { useEffect, useRef, useState } from "react";
 import { useModalLayer } from "../modal-layer";
 import { useShallow } from "zustand/react/shallow";

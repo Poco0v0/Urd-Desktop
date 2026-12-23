@@ -647,7 +647,7 @@ export function SentAttachments({
   );
 }
 
-/** 阶段 4.2：预览里点选的元素卡片（源码位置 / 元素文字 / 局部截图 / 可编辑说明）。 */
+/** 预览里点选的元素卡片（源码位置 / 元素文字 / 局部截图 / 可编辑说明）。 */
 export function PickedCard({
   p,
   update,

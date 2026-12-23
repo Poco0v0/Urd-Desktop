@@ -1,4 +1,4 @@
-// 能力 D：GitHub PR / CI 状态读取（通过写死的安全 gh 命令 + 文件夹级缓存）与端口识别、代码审查结果解析。
+// GitHub PR / CI 状态读取（通过写死的安全 gh 命令 + 文件夹级缓存）与端口识别、代码审查结果解析。
 import { useSyncExternalStore } from "react";
 import { transport } from "./bridge";
 import { IS_WIN } from "./paths";

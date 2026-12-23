@@ -1,4 +1,4 @@
-// 一轮里的思考和工具调用（DSH 第 1 批：chat-fold 滑动门 + 1500ms 扫光 + chat-files 同文件合并 + 思考三种显示模式）。
+// 一轮里的思考和工具调用（照 DSH：chat-fold 滑动门 + 1500ms 扫光 + chat-files 同文件合并 + 思考三种显示模式）。
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AgentIcon,

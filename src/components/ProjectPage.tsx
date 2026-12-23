@@ -1,4 +1,4 @@
-// 项目资料页（计划阶段 3）：固定资料、项目约定、已记住的决定、设计规范四栏。样子和设置中心一样（左栏切换、右边内容）。
+// 项目资料页：固定资料、项目约定、已记住的决定、设计规范四栏。样子和设置中心一样（左栏切换、右边内容）。
 // 另有「记到项目」的草稿弹窗：消息上点了以后先在这里改，点「记下」才写进 memory/。
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as native from "../native";

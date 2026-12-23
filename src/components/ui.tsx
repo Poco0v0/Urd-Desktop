@@ -338,7 +338,7 @@ export function menuKeys(e: KeyboardEvent<HTMLElement>) {
 
 // ---------- 分段控件 ----------
 /**
- * 一组互斥的按钮，选中的那个底下有一块滑动高亮（240ms，glide 曲线）。
+ * 一组互斥的按钮，选中的那个底下有一块滑动高亮。
  * 高亮的位置和大小量的是选中按钮的盒子，换行时也盖得住。减弱动效时它照样滑（DSH 说这是功能性的）。
  * small 是紧凑处用的小号（设置页、首页、文件页）。
  */
@@ -414,7 +414,7 @@ export function Segments<T extends string>({
 }
 
 // ---------- 开关 ----------
-/** 36×20 的开关。只有按过的才播两下回弹（350ms，spring 曲线）；页面刚打开时画出来的就停在原位。 */
+/** 开关。只有按过的才播回弹；页面刚打开时画出来的就停在原位。 */
 export function Switch({
   on,
   onChange,
@@ -449,7 +449,7 @@ export function Switch({
 
 // ---------- 提示气泡 ----------
 /**
- * 包住一个控件，指针停 80ms 后在它上方（或下方）出现说明，离开 50ms 消失。键盘聚焦时也出现。
+ * 包住一个控件，指针停一下就在它上方（或下方）出现说明，键盘聚焦时也出现。
  * 用在只有图标的按钮上；有文字的按钮不需要。外层容器 overflow 会裁掉它，所以别放进会滚动的列表里。
  */
 export function Tip({ text, below, children }: { text: string; below?: boolean; children: ReactNode }) {
@@ -464,14 +464,14 @@ export function Tip({ text, below, children }: { text: string; below?: boolean; 
 }
 
 // ---------- 对话框 ----------
-// 替代系统的 confirm / prompt / alert：从中心长出来（scale 0.96，250ms），关闭 120ms 收回去。
+// 替代系统的 confirm / prompt / alert。
 // 用法：if (await ask({ title, body, ok: "删除", danger: true })) …；const name = await askText({ title, value })。
 interface DialogReq {
-  /** danger："ok" 只把确定标红，第三个按钮是安全的那条路 */
   title: string;
   body?: ReactNode;
   ok?: string;
   cancel?: string | false;
+  /** "ok" 只把确定标红，第三个按钮是安全的那条路 */
   danger?: boolean | "ok";
   /** 第三个按钮（注意：放在取消和确定中间），点了得到 "extra" */
   extra?: string;

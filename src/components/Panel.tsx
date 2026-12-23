@@ -570,7 +570,6 @@ function DetailsTab({ root, changes }: { root: string; changes: ActivityRecord[]
 
   return (
     <div className="p-details">
-      {/* 环境 */}
       <section className="sp-sec">
         <div className="sp-head">
           <h2>环境</h2>
@@ -595,7 +594,6 @@ function DetailsTab({ root, changes }: { root: string; changes: ActivityRecord[]
         </div>
       </section>
 
-      {/* 上下文 */}
       <section className="sp-sec">
         <div className="sp-head">
           <h2>上下文</h2>
@@ -637,7 +635,6 @@ function DetailsTab({ root, changes }: { root: string; changes: ActivityRecord[]
         )}
       </section>
 
-      {/* 会话统计（默认折叠） */}
       <section className="sp-sec">
         <button type="button" className="sp-head clickable" onClick={() => setFoldStats(!foldStats)}>
           <h2>
@@ -684,7 +681,6 @@ function DetailsTab({ root, changes }: { root: string; changes: ActivityRecord[]
         )}
       </section>
 
-      {/* Token 用量（默认折叠） */}
       <section className="sp-sec">
         <button type="button" className="sp-head clickable" onClick={() => setFoldUsage(!foldUsage)}>
           <h2>
@@ -715,7 +711,6 @@ function DetailsTab({ root, changes }: { root: string; changes: ActivityRecord[]
         )}
       </section>
 
-      {/* 产出 */}
       <section className="sp-sec">
         <div className="sp-head">
           <h2>改过的文件</h2>
@@ -744,7 +739,7 @@ function DetailsTab({ root, changes }: { root: string; changes: ActivityRecord[]
   );
 }
 
-// ---- 后台任务窗格（能力 D：汇总当前对话子任务 + 后台命令作业） ----
+// ---- 后台任务窗格（汇总当前对话子任务 + 后台命令作业） ----
 function TasksTab({ outputs }: { outputs: ActivityRecord[] }) {
   const items = useC2((s) => s.items);
 
