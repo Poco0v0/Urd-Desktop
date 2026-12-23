@@ -178,7 +178,6 @@ function RippleCanvas() {
   return <canvas ref={ref} className="home-ripple-canvas" aria-hidden="true" />;
 }
 
-/** DSH Studio 首页仪表盘卡片（home-panel.css + home-overview.css）：6 格统计 + 36 周会话活跃热力图 + 套餐额度分页 */
 // wait 为 undefined 的格子不等用量（比如活跃对话数），不画占位也不播揭示
 function Stat({ k, v, wait }: { k: string; v: string; wait?: boolean }) {
   return (
@@ -193,6 +192,7 @@ function Stat({ k, v, wait }: { k: string; v: string; wait?: boolean }) {
   );
 }
 
+/** DSH Studio 首页仪表盘卡片（home-panel.css + home-overview.css）：6 格统计 + 36 周会话活跃热力图 + 套餐额度分页 */
 function HomeUsagePanel() {
   const { usage, sessions } = useC2(useShallow((s) => ({ usage: s.usage, sessions: s.sessions })));
   const { openSettings } = useC2.getState();

@@ -39,7 +39,7 @@ export async function moveTick() {
       .slice(0, keepRecent())
       .map((c) => c.id),
   );
-  // 其他助手的对话只能在云端（cloud/agents.ts），服务器不让搬
+  // 其他助手的对话能在本机跑，但记录不能移到本机存，不搬
   // 开着的、分屏里的也不移：人还在看，移走了再发消息就要整份传回来
   const next = s.sessions
     .filter(

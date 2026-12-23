@@ -1,4 +1,4 @@
-/* 颜色、动效、层级、字体令牌，要改直接改这里。最初取自 DSH Claude Style 0.22.6，变量名是它的原名。 */
+/* 颜色、动效、层级、字体令牌，要改直接改这里；默认的 Urd 配色在 styles/palette-urd.css。最初取自 DSH Claude Style 0.22.6，变量名是它的原名。 */
 
 /* Anthropic 三个字体都是静态的 Regular，只能声明 400，粗体由浏览器合成（写成范围的话 <b> 和标题会跟正文一样细，11-30 实测）。 */
 @font-face { font-family: "Anthropic Sans Web Text"; src: url(../fonts/AnthropicSansWebText.ttf) format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }

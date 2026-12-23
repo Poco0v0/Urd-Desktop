@@ -3,7 +3,7 @@
 // - 按「账号 + 项目 + 会话」维护基线和静默计时器，同一项目串行跑：
 //   * 打开历史会话或切会话时只建立基线，绝不误触发；
 //   * 无关的 UI 状态更新不会重置 2 秒静默计时器，只有真正的新文件改动才会重置并合并；
-//   * 并发运行锁在 loadChecks() 之前即刻占用；PTY 输出按目标 id 滚动截断，超时杀进程组；
+//   * 并发运行锁在 loadChecks() 之前即刻占用；PTY 输出按目标 id 滚动截断，超时强制结束；
 //   * 报告按启动时锁定的目标会话投递（localNoteFor），中途切会话绝不串时间线。
 import { useSyncExternalStore } from "react";
 import * as native from "./native";
@@ -270,7 +270,7 @@ export async function loadChecks(folder: string): Promise<CheckDef[]> {
   return out;
 }
 
-// ---- 单步执行（优先原生 PTY，只缓存目标 PTY 且实时滚动截断；超时杀进程组） ----
+// ---- 单步执行（优先原生 PTY，只缓存目标 PTY 且实时滚动截断；超时强制结束） ----
 
 interface RollingBuf {
   dec: TextDecoder;

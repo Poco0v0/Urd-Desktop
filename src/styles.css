@@ -1,5 +1,5 @@
 /* C2 翻新：Claude Code Desktop 的样子，数值照 DSH Claude Style。
-   颜色、动效、层级、字体令牌都在 tokens.css（变量名是 DSH 的原名）；
+   颜色、动效、层级、字体令牌都在 tokens.css（变量名是 DSH 的原名），Urd 配色在 styles/palette-urd.css；
    这里先起一套短名字指过去，组件只写短名字或 DSH 原名，不写死颜色和时长。 */
 
 /* 「衬线 + 中文宋体」用的中文衬线（12-02，做法照开源的 Azzoril/claude-font-fix）：
@@ -145,7 +145,7 @@ html.shell .rpanel-head { height: 38px; }
 html.shell body { -webkit-user-select: none; user-select: none; cursor: default; }
 html.shell .prose, html.shell .bubble, html.shell .step pre, html.shell textarea, html.shell input, html.shell code { -webkit-user-select: text; user-select: text; }
 /* C2 主窗口去掉系统标题栏（winchrome.ts）：红绿灯和 46px 顶栏同一行，中心离顶 23px。
-   那一行只有红绿灯和收起侧栏按钮（固定在红绿灯右边，侧栏开关都在这儿）；侧栏展开时字标在下一行，和菜单图标左对齐，
+   窗口左上角是红绿灯和收起侧栏按钮（固定在红绿灯右边，侧栏开关都在这儿）；侧栏展开时字标在下一行，和菜单图标左对齐，
    收起时顶栏左边让位。全屏没有红绿灯（c2win-full），照常排。 */
 html.c2win:not(.c2win-full) .side-top { padding-top: 46px; }
 html.c2win:not(.c2win-full) .side-rail { padding-top: 46px; }
@@ -595,7 +595,7 @@ html.c2win .top, html.c2win .side-top { -webkit-user-select: none; user-select: 
 @keyframes text-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 @media (prefers-reduced-motion: reduce) { .note.starting, .shellrun.live pre, .m.ai.guest.live .guest-working { animation: none; } }
 
-/* DSH chat-wait 等待行：等待圆点 + 150ms 换词 + 安静计时器 + 状态小标签 */
+/* DSH chat-wait 等待行：等待圆点 + 150ms 换词 + 这一轮的计时 + 状态小标签 */
 .working { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: var(--fs-m); line-height: 22px; padding: 4px 2px; }
 /* DSH chat-wait 等待圆点：18×14 的框里四条道（上下跳 / 沿线走 / 四角互换 / 三线交叉）一次建好，
    同一时刻只有一条在场；换走法由 wait-loader.ts 做交接（每颗点在静止时沿逆时针螺旋飞到搭档位置）。
@@ -716,7 +716,7 @@ html.c2win .top, html.c2win .side-top { -webkit-user-select: none; user-select: 
 @keyframes chat-loading-in { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .chat-loading { animation-duration: var(--dsh-claude-duration-reduced); } }
 .wait-clock { color: var(--ink-3); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
-/* 等待行的小标签：灰 = 只是久（想得久 / 这一步跑了多久 / 参数长），浅黄 = 有点久，黄 = 多半卡了 */
+/* 等待行的小标签：灰 = 只是久（想得久 / 这一步跑了多久 / 参数长），浅黄 = 有点久或在排队，黄 = 多半卡了 */
 .wait-badge { padding: 1px 7px; border-radius: 999px; background: var(--hover); color: var(--ink-3); font-size: var(--fs-s); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wait-badge.slow { background: color-mix(in oklch, var(--warn) 10%, transparent); color: color-mix(in oklch, var(--warn) 75%, var(--ink-3)); }
 .wait-badge.warn { background: color-mix(in oklch, var(--warn) 16%, transparent); color: var(--warn); }
@@ -771,7 +771,7 @@ html.c2win .top, html.c2win .side-top { -webkit-user-select: none; user-select: 
 
 /* 轮次导航（照 DSH turn-nav.css）：对话边上一条刻度轨，一轮一道短线，行距 24px（跟卡片里的行一样，行才能正好压在刻度上）。
    默认左上角，也可左侧居中 / 右侧居中；轨最高 min(对话区 - 64px, 240px)，即最多 10 轮，多了轨内滚动、两端淡出。
-   指针碰到轨就在原地展开整张卡片，每轮一行；对话区窄于 960px 时隐藏（分屏左栏里轨和正文至少隔 50px）。 */
+   指针碰到轨就在原地展开整张卡片，每轮一行；对话区不超过 960px 时隐藏（默认宽度下，再窄轨和正文就不到 50px 了；宽和铺满靠 .col 的内边距让开）。 */
 .chat-wrap { container-type: inline-size; }
 .turn-rail { position: absolute; top: 16px; left: 12px; width: 28px; max-height: min(max(0px, calc(100% - 64px)), 240px); overflow: hidden; cursor: pointer; z-index: 4; }
 .turn-rail[data-pos="left-center"] { top: 50%; transform: translateY(-50%); }
@@ -812,7 +812,7 @@ html.c2win .top, html.c2win .side-top { -webkit-user-select: none; user-select: 
 .turn-card-dash { flex: none; }
 @container (width <= 960px) { .turn-rail, .turn-card { display: none; } }
 
-/* ---------- 输入区：行内单行卡片 + 外部画布工具栏，首页和对话页一样 ---------- */
+/* ---------- 输入区：行内卡片 + 外部画布工具栏，首页和对话页一样 ---------- */
 .dock { position: relative; flex: none; padding: 0 38px 12px 28px; background: var(--canvas); }
 .dock::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 36px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--canvas)); }
 .dock > * { max-width: var(--dock-w, 750px); margin-left: auto; margin-right: auto; }
@@ -820,7 +820,7 @@ html.c2win .top, html.c2win .side-top { -webkit-user-select: none; user-select: 
 .app[data-chat-width="narrow"] { --chat-w: 640px; --dock-w: 614px; }
 .app[data-chat-width="wide"] { --chat-w: 1120px; --dock-w: 1094px; }
 .app[data-chat-width="full"] { --chat-w: 100%; --dock-w: 100%; }
-/* 宽和铺满时轮次导航（左右 12px 起、28px 宽）会压到字；窄于 960 时导航藏起来，不用让 */
+/* 宽和铺满时轮次导航（左右 12px 起、28px 宽）会压到字；不超过 960 时导航藏起来，不用让 */
 @container (width > 960px) {
   .app[data-chat-width="wide"] .col, .app[data-chat-width="full"] .col { padding-left: 48px; padding-right: 48px; }
 }
@@ -828,7 +828,7 @@ html.c2win .top, html.c2win .side-top { -webkit-user-select: none; user-select: 
 .composer { position: relative; display: flex; flex-direction: column; margin-top: 56px; }
 .composer-stage { position: relative; display: flex; flex-direction: column; }
 
-/* 行内输入（DSH composer/inline.css）：外框完全透明，仅输入行本身为 14px 紧凑白卡 + 右内嵌 ↵ / 停按钮，工具栏落在画布上 */
+/* 行内输入（DSH composer/inline.css）：外框完全透明，仅输入行本身是 14px 圆角的卡片 + 右内嵌 ↵ / 停按钮，工具栏落在画布上 */
 /* 首页输入框上面那一行：工作区、本机/云端 */
 .home-place { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: var(--h-m); padding: 0 4px; }
 .composer.inline { background: transparent; border: 0; box-shadow: none; padding: 0; gap: 0; }
@@ -1225,7 +1225,7 @@ select.dlg-input.att-input { padding-right: 6px; }
 .home-stat-k { font-size: var(--fs-s); line-height: 15px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-stat-v { font-size: var(--fs-m); font-weight: 600; line-height: 18px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* 36 周活跃热力格（DSH Claude Code 蓝色色阶） */
+/* 36 周活跃热力格：按配色的链接色分深浅 */
 .home-heat-wrap { display: flex; flex-direction: column; gap: 6px; }
 .home-heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); grid-auto-columns: 1fr; gap: 3px; }
 .home-heat-cell { aspect-ratio: 1; border-radius: 3px; transition: transform var(--dsh-claude-duration-instant) var(--ease); }
@@ -1760,7 +1760,7 @@ button.pv-card:not([data-active]):hover { border-color: var(--border-3); }
 .usage-tbl th { background: var(--table-head); font-weight: 600; color: var(--ink-2); }
 .usage-tbl tr:last-child td { border-bottom: 0; }
 
-/* ---------- 顶栏、侧栏入口/分组/运行动效/悬停展开、Cmd+K 搜索、Cmd+/ 快捷键 ---------- */
+/* ---------- 顶栏、Cmd+K 搜索、Cmd+/ 快捷键 ---------- */
 .top { container: topbar / inline-size; }
 .top-title-cluster { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
 .top-title-cluster .meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -2019,7 +2019,7 @@ button.pv-card:not([data-active]):hover { border-color: var(--border-3); }
 .split-dock .composer { margin-top: 0 !important; }
 .split-dock .composer textarea { max-height: 160px; }
 
-/* ---- 顶栏按钮：照 DSH header-band，28px 无底板图标、悬停才出底板。
+/* ---- 顶栏按钮：照 DSH header-band，28px 无底板图标，悬停或菜单打开时才出底板。
    工作区打开时不加底板，只把图标转成正文色，靠图里那条线的位置看开合 ---- */
 .top .ghost.icon { width: var(--h-m); height: var(--h-m); }
 .rpanel-toggle.on { color: var(--ink); }
@@ -2054,11 +2054,12 @@ button.pv-card:not([data-active]):hover { border-color: var(--border-3); }
   @starting-style { .rpanel[data-anim] { margin-inline-end: 0; translate: 100% 0; } }
 }
 
-/* ---- 终端标签 ---- */
+/* ---- 右侧面板头部 ---- */
 .rpanel-head .seg.seg-sm { min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .rpanel-head .seg.seg-sm::-webkit-scrollbar { display: none; }
 .rpanel-head .seg.seg-sm > button { flex: none; white-space: nowrap; }
 .rpanel-acts { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+/* ---- 终端标签 ---- */
 .term-tab { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .term-bar { display: flex; align-items: center; gap: 4px; flex: none; }
 .term-tabs { display: flex; flex: 1; min-width: 0; gap: 2px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: inline proximity; }

@@ -1,7 +1,7 @@
 // 浮动输入框：自动增高、Enter 发送 / Shift+Enter 换行、Esc 停止、↑↓ 翻历史、Ctrl+R 搜历史、粘贴或拖入图片；
 // 弹出补全：开头的 / 是命令（内置 + 项目命令 + 技能），@ 是项目文件，; 是片段；开头的 ! 在项目文件夹跑命令。
-// 发送 / 停止嵌在输入行右边。底栏：权限、+ 菜单、运行位置、助手、项目文件夹（只对新对话）、计划模式、模型、思考强度、上下文圆环；
-// 首页的项目文件夹、运行位置和助手放在输入框上面。吉祥物站在上沿。
+// 发送 / 停止嵌在输入行右边。底栏：权限、+ 菜单、运行位置、下一条由谁回答、计划模式、模型、思考强度、上下文圆环；
+// 首页（新对话）的项目文件夹、运行位置和助手在输入框上面选。吉祥物站在上沿。
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { isEmbedded, transport } from "../bridge";
@@ -157,7 +157,7 @@ const fmtSec = (ms: number) =>
       ? `${(ms / 1000).toFixed(1)}s`
       : `${Math.floor(ms / 60_000)}m${Math.round((ms % 60_000) / 1000)}s`;
 
-/** 补全里的内置命令。/compact、/goal 交给 Claude Code，其余新界面自己处理；项目命令和技能另外合进来。 */
+/** 补全里的内置命令；项目命令和技能另外合进来 */
 const SLASH: [string, string][] = [
   ["/compact", "压缩上下文：把前面的对话浓缩成摘要，省 token"],
   ["/clear", "新对话"],

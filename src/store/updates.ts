@@ -20,7 +20,7 @@ type Slice = Pick<
 
 export function createUpdateSlice(set: SetC2, get: GetC2): Slice {
   const { invoke, on } = transport;
-  // 升级通知：转发模式由本地服务整理；内嵌模式直接接收 c2ly-update 事件并记录在本地。
+  // 升级通知：转发模式由本地服务整理；老 iframe 直接接收 c2ly-update 事件并记录在本地。
   const takeUpdate = (payload: any) => {
     if (!payload || typeof payload !== "object" || !payload.version) return;
     const notice: UpdateNotice = {

@@ -1,7 +1,7 @@
 import { isEmbedded, isShell } from "../bridge";
 import type { Session, MascotMood, C2State } from "./types";
 
-/** 当前对话的项目文件夹；新对话用底栏选的那个。 */
+/** 当前对话的项目文件夹；新对话用选好的那个。 */
 export function folderOf(s: Pick<C2State, "current" | "sessions" | "folder">): string {
   if (!s.current) return s.folder;
   return s.sessions.find((c) => c.id === s.current)?.folder || "";
@@ -25,7 +25,7 @@ export const cloudOn = (s: Pick<C2State, "usage" | "accountInfo">) =>
 type PlaceS = Pick<C2State, "usage" | "accountInfo" | "current" | "sessions" | "newPlace">;
 export const sessionOnComputer = (s: Pick<PlaceS, "usage" | "accountInfo">, c?: Session) =>
   cloudOn(s) && !!c?.on_computer;
-/** C2 Cloud：当前对话（新对话看底栏选的）在这台电脑上跑。 */
+/** C2 Cloud：当前对话（新对话看选的运行位置）在这台电脑上跑。 */
 export function onComputer(s: PlaceS): boolean {
   if (!s.current) return cloudOn(s) && s.newPlace !== "cloud";
   return sessionOnComputer(

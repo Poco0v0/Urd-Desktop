@@ -1,6 +1,6 @@
-// 主窗口去掉系统标题栏（12-02）：c2native 1.2.0 的 win.chrome / win.drag / win.zoom。
+// 主窗口去掉系统标题栏：win.chrome / win.drag / win.zoom（src-tauri/src/native/win.rs）。
 // 页面铺满整窗，红绿灯由原生挪到和顶栏同一行（中心离顶 23px，对齐 46px 高的 .top）。
-// html 上加 c2win，--tl-right 给出红绿灯右边缘，侧栏品牌行和收起侧栏后的顶栏据此让位；全屏时红绿灯消失，加 c2win-full。
+// html 上加 c2win，--tl-right 给出红绿灯右边缘，侧栏开关和收起侧栏后的顶栏据此让位；全屏时红绿灯消失，加 c2win-full。
 // 网页里拖不动窗口：在顶栏 / 品牌行的空白处按下时交给原生 performWindowDrag，双击按系统设置缩放。
 import { call, has, hello, on } from "./native";
 

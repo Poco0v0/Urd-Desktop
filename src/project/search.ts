@@ -21,7 +21,7 @@ const UNI_W = 0.3; // 单字的权重
 const K1 = 1.2,
   B = 0.75;
 
-/** 切词。单字以 1 个字符表示，两字、英文词都至少 2 个字符，互不冲突。 */
+/** 切词。单个汉字和单个数字是 1 个字符，两字词、英文词至少 2 个字符，互不冲突。 */
 export function tokenize(s: string): string[] {
   const out: string[] = [];
   const t = s.toLowerCase();

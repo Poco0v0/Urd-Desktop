@@ -357,7 +357,7 @@ const step = async (name: string, f: () => Promise<unknown>) => {
     };
   });
 
-  // PDF / OCR：样件在 tests/smoke/samples（text.pdf 用 mk.swift 生成，两页有文字层；scan.pdf 是同一页的图片）
+  // PDF / OCR：样件在 tests/smoke/samples，跑之前拷到临时目录的 c2doc/（text.pdf 用 mk.swift 生成，两页有文字层；scan.pdf 是同一页的图片）
   const docDir = `${tmp}/c2doc`;
   await step("doc.ops", async () => {
     const root = document.baseURI.replace(/tests\/smoke\/.*$/, "");

@@ -1359,7 +1359,7 @@ function toolPhrase(raw: string): string {
   return "正在调用工具";
 }
 
-/** 安静太久时的小标签：灰 = 只是久，浅黄（slow）= 有点久，黄（warn）= 多半卡了。 */
+/** 安静太久时的小标签：灰 = 只是久，浅黄（slow）= 有点久或在排队，黄（warn）= 多半卡了。 */
 type WaitBadge = { text: string; tone: "" | "slow" | "warn" } | null;
 
 /**
@@ -1369,7 +1369,7 @@ type WaitBadge = { text: string; tone: "" | "slow" | "warn" } | null;
  *  - 轮到模型却一直没出声，不再一过门槛就喊「暂未响应」：思考摘要是一段段推的，中间常隔几十秒，
  *    关了思考摘要更是整段想完才出声。所以分三档：过门槛（本会话平均首字时间两倍，最少 10 秒）只标灰色「想得比较久」，
  *    2 分钟浅黄「…没动静」，5 分钟才是黄色「…没动静，可能卡住了」。
- *  - 工具在跑、写长参数时标出这一步已经多久，不算超时。
+ *  - 工具在跑时标出这一步已经多久，写长参数只说「参数较长」，都不算超时。
  */
 const Working = memo(function Working() {
   const { lastKind, lastActivity, current, liveKind, liveName, agents, lastUserAt } = useC2(

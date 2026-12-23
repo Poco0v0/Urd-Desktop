@@ -84,7 +84,7 @@ export interface Prefs {
   hooks: boolean;
   keepRunning: boolean;
   mcp: McpServerCfg[];
-  /** C2 Cloud：云端对话改动前先问我；新对话在哪里运行 */
+  /** C2 Cloud：云端对话改动前先问我 */
   askFirst: boolean;
   /** 文件页看本机还是云端（原版 prefs.filesPlace）；空 = 跟着当前对话 */
   filesPlace: "pc" | "cloud" | "";

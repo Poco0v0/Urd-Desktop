@@ -145,8 +145,8 @@ export async function previewRestore(
  * 执行恢复到指定快照：
  * 1. 磁盘空间预检（不足立即停止，不动工作区）
  * 2. 给当前现场拍一张 pre-restore 备份快照（可撤回）
- * 3. git read-tree + git checkout-index -a -f 写回目标树全部文件/权限/符号链接
- * 4. 精准删除目标树之后新增的非忽略文件并清理空父目录（不动 .gitignore 忽略文件与真实 .git）
+ * 3. git read-tree 目标树，删掉目标树之后新增的非忽略文件并清理空父目录（不动 .gitignore 忽略文件与真实 .git）
+ * 4. git checkout-index -a -f 写回目标树全部文件/权限/符号链接
  * 任意一步失败都停在对应 stage 并返回明确原因；若中途中断，重新调用本函数即可幂等完成恢复。
  */
 export async function restoreToSnapshot(
