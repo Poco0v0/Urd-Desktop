@@ -412,7 +412,7 @@ export async function captureWorktree(
   maxFileBytes: number,
   indexPath?: string,
   checkDeadline?: () => void,
-  /** 给了就在 git add 之前估一下这次要新存多少，超了直接报错，什么都不写 */
+  /** 给了就在 git add 之前估一下这次要新存多少，超了直接报错，不往快照里存文件 */
   maxCaptureBytes?: number,
 ): Promise<{
   tree: string;

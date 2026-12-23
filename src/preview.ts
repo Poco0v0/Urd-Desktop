@@ -2,7 +2,7 @@
 // - 只开本机和局域网地址（devflow.isSafeLocalUrl）；外部网址交给系统浏览器，不在 C2 里开。
 // - 存在 localStorage：界面刷新后标签还在（页面会重新加载）；弹出的预览窗口和主窗口经 storage 事件同步。
 // - 页面跨源，外层读不到它里面的地址和标题；点选那一步注入的脚本会把这两样报上来（setPreviewInfo）。
-// - Claude 经 c2-preview MCP 只能读这些标签，不能改（见 preview-bus.ts）。
+// - Claude 经 c2-preview MCP 能读这些标签，也能在页面里点击、填表、执行 JS；不能开关或切换标签（见 preview-bus.ts）。
 import { useSyncExternalStore } from "react";
 import { isSafeLocalUrl } from "./devflow";
 

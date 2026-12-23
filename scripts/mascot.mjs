@@ -1,4 +1,4 @@
-// 生成输入框上沿的吉祥物：兀尔德之泉里的天鹅（输入框上沿就是水面）。
+// 生成输入框上沿的吉祥物：乌尔德之泉里的天鹅（输入框上沿就是水面）。
 //   node scripts/mascot.mjs                  写 public/mascot/swan.png（一行一个动作，一格 52×36）
 //   node scripts/mascot.mjs --preview <png>  另出一张放大的对照图（浅色、深色底各一半）
 // 动作的行号和帧数要和 src/components/Mascot.tsx 的 SHEETS 一致。

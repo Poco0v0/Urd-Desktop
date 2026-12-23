@@ -339,7 +339,7 @@ async function runCmdPty(
       timer = window.setTimeout(() => {
         if (!done) return;
         done = null;
-        // c2native.m 的 pty.kill 会向整个进程组 -pid 发 SIGKILL
+        // macOS 上 9 是给整个进程组发 SIGKILL；Windows 上结束这个子进程（native/pty.rs 的 signal）
         void native.call("pty.kill", { id: r.id, sig: 9 }).catch(() => {});
         const out = readOut(r.id);
         resolve({ code: 124, output: (out ? `${out}\n[检查超时]` : "[检查超时]").slice(-MAX_STEP_OUT) });

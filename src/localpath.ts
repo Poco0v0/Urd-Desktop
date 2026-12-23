@@ -1,5 +1,4 @@
 // 回复里的本机路径：识别（markdown.ts 用）、点击后怎么打开、本机图片怎么显示（Chat 用）。
-// 规则见 docs/计划-C2桌面能力实施.md「阶段 0.5」。
 // 识别出来的路径渲染成 <a class="local-link" data-path data-line>，不放 href，DOMPurify 和「链接在浏览器里开」都不碰它；
 // 本机图片渲染成 <span class="local-img" data-path> 占位，渲染完由 hydrateLocalImages 用 fs.read 读字节填 blob URL。
 import * as native from "./native";

@@ -118,7 +118,7 @@ export interface ShellRun {
   /** 没跑起来（服务器拒绝、没回应）：out 是原因，不附进下一条消息 */
   never?: boolean;
 }
-/** 切换账号的进度，来自本地服务 GET /api/account/switch（server/accounts.mjs）。 */
+/** 切换账号的进度。转发模式来自本地服务 GET /api/account/switch。 */
 export interface SwitchJob {
   id: string;
   name: string;
@@ -127,7 +127,7 @@ export interface SwitchJob {
   ok?: boolean;
   error?: string;
 }
-/** C2 的升级通知和"下载并对比"的进度，来自本地服务 GET /api/update（server/update.mjs）。 */
+/** C2 的升级通知。老 iframe 来自 c2ly-update 事件，转发模式来自本地服务 GET /api/update。 */
 export interface UpdateNotice {
   version: string;
   current: string;
@@ -175,7 +175,7 @@ export interface UpdateView {
   dismissed: boolean;
   job: UpdateJob | null;
 }
-/** 打开 / 重开窗口 / 重启 C2 的进度，来自本地服务 GET /api/c2（server/c2ctl.mjs）。 */
+/** 打开 / 重开窗口 / 重启 C2 的进度，只在转发模式有，来自本地服务 GET /api/c2。 */
 export interface CtlJob {
   kind: "open" | "window" | "restart" | "pair";
   phase: string;
@@ -211,7 +211,7 @@ export interface C2State {
   /** 新对话明确选了「不选文件夹」（官方 0.1.60）：存盘，再选任何文件夹就清掉；`folder` 这时为空 */
   noFolder: boolean;
   planBy: Record<string, boolean>;
-  /** 下一个新对话在哪跑。每次都从本机开始，选云端只管那一个，不存盘（官方 0.1.49 起） */
+  /** 下一个新对话在哪跑。每次都从本机开始，选云端只管那一个，不存盘（官方 0.1.49 起）；带摘要接着做的跟原对话一样 */
   newPlace: "cloud" | "computer";
   filter: string;
   hits: Record<string, string>;
@@ -223,8 +223,6 @@ export interface C2State {
   desktopActing: { what: string; at: number } | null;
   error: string;
   switchJob: SwitchJob | null;
-  /** 当前界面跑在哪个内核里（kernels.ts）；另一个内核的账号，合并进账号菜单 */
-
   update: UpdateView | null;
   applying: "" | "working" | string; // applying：空 / 正在装 / 失败原因
   c2: C2Info | null;

@@ -1,4 +1,4 @@
-// 第一次用内置核心时，从正在运行的官方 C2 Cloud 读一次它存的设置，搬到 Urd 自己这份里。
+// 从正在运行的官方 C2 Cloud 读一次它存的设置，搬到 Urd 自己这份里。
 import { invoke } from "@tauri-apps/api/core";
 import { BridgeDenied, openBridge, type BridgeInfo } from "../bridge-pair";
 import { normalizeMcp, saveOwnMcp, type McpServerCfg } from "../mcp";

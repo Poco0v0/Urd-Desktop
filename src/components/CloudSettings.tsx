@@ -594,7 +594,7 @@ export function PluginsTab() {
   const { plugins, busy, q, error } = useCloudSet(
     useShallow((s) => ({ plugins: s.plugins, busy: s.plugBusy, q: s.plugQ, error: s.error })),
   );
-  // 每次打开问一次；回答是出错（服务器没开云端对话）就显示在上面，不自动重问
+  // 打开时还没有列表才问，有了就不再问；回答是出错（服务器没开云端对话）就显示在上面，下次打开再问
   useEffect(() => {
     const s = useCloudSet.getState();
     if (!s.plugins && s.plugBusy !== "list") getPlugins();

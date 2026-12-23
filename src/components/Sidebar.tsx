@@ -1,4 +1,4 @@
-// 侧栏（照 DSH：顶部快捷入口、工作区视图下拉 + 日期切换铃铛 + 分组/排序/筛选菜单 + 添加工作区、按工作区/工作区树/单列表/按日期展示、跨平台指针拖拽排序、行尾相对时间与状态点）。
+// 侧栏（照 DSH：顶部快捷入口、工作区视图下拉 + 按日期排列开关 + 分组/排序/筛选菜单 + 添加工作区、按工作区/工作区树/单列表/按日期展示、跨平台指针拖拽排序、行尾相对时间与状态点）。
 // 树/排序纯逻辑在 src/sidebar/tree.ts，底栏在 SidebarFooter.tsx，窄轨在 SidebarRail.tsx，UI 偏好在 src/ui-prefs.ts。
 import {
   ArchiveIcon,
@@ -913,7 +913,7 @@ export function Sidebar({
         )}
       </div>
 
-      {/* DSH 工作区标题行：左「工作区 ∨」，右「铃铛 / 筛选滑块 / 添加工作区」 */}
+      {/* DSH 工作区标题行：左「工作区 ∨」，右「按日期排列 / 筛选滑块 / 添加工作区」 */}
       <div className="side-sec-head">
         <button
           ref={viewBtn}

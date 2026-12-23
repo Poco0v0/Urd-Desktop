@@ -1,4 +1,4 @@
-// 终端标签：shell 跑在原生通道的 PTY 里（pty.*，见 tools/c2ui/c2native.m），界面用 xterm.js。
+// 终端标签：shell 跑在原生通道的 PTY 里（pty.*，见 src-tauri/src/native/pty.rs），界面用 xterm.js。
 // - xterm 实例放在这个模块里常驻：切侧栏标签、收起侧栏都不销毁，只把它的 DOM 挪开再挂回来，滚动历史和进程都在。
 // - 按项目文件夹分组；打开的 PTY id 和 pid 记在 localStorage。界面刷新（Cmd+R）后用 pty.list 核对，
 //   还在的 pty.attach 接回来（回放最近 64 KB 输出），不在的标成「已结束」，可以「重新打开」。

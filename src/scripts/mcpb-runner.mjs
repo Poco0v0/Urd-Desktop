@@ -8,7 +8,7 @@
 //   probe <versionDir> <cfgJsonPath>        启动指定版本做 MCP initialize + tools/list 探测并立即清理子进程
 //   call <versionDir> <cfgJsonPath> <tool> <argsJsonPath>
 //                                           启动指定版本试调单个工具（tools/call）并立即清理子进程
-//   commit <stagingDir> <destVersionDir>    将已校验的解包目录移入 versions/<version>（不覆盖现有旧版本）
+//   commit <stagingDir> <destVersionDir>    将已校验的解包目录移入 versions/<version>（别的版本留着；同版本重装换掉原来那份）
 
 import fs from "node:fs";
 import path from "node:path";

@@ -215,7 +215,7 @@ export function dropPage(session: string, account = "") {
   });
 }
 
-/** 缓存的这一页和服务器回来的是不是同一份：条数、首尾 id 都一样就当一样，不再重画。 */
+/** 缓存的这一页和服务器回来的是不是同一份：条数、首尾 id 和最后一条的文字都一样就当一样，不再重画。 */
 export function samePage(a: ChatEvent[], b: ChatEvent[]): boolean {
   if (a.length !== b.length || !a.length) return false;
   const last = a.length - 1;

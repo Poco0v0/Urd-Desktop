@@ -1359,7 +1359,7 @@ function toolPhrase(raw: string): string {
   return "正在调用工具";
 }
 
-/** 安静太久时的小标签：灰 = 只是久，黄 = 有点久，红 = 多半卡了。 */
+/** 安静太久时的小标签：灰 = 只是久，浅黄（slow）= 有点久，黄（warn）= 多半卡了。 */
 type WaitBadge = { text: string; tone: "" | "slow" | "warn" } | null;
 
 /**
@@ -1368,7 +1368,7 @@ type WaitBadge = { text: string; tone: "" | "slow" | "warn" } | null;
  *  - 文案按最近的事件分：刚发出 / 思考 / 写回答 / 写工具参数 / 各类工具 / 子任务 / 看结果 / 排队。
  *  - 轮到模型却一直没出声，不再一过门槛就喊「暂未响应」：思考摘要是一段段推的，中间常隔几十秒，
  *    关了思考摘要更是整段想完才出声。所以分三档：过门槛（本会话平均首字时间两倍，最少 10 秒）只标灰色「想得比较久」，
- *    2 分钟黄色「很久没出声」，5 分钟才红色「可能卡住了」。
+ *    2 分钟浅黄「…没动静」，5 分钟才是黄色「…没动静，可能卡住了」。
  *  - 工具在跑、写长参数时标出这一步已经多久，不算超时。
  */
 const Working = memo(function Working() {
@@ -1449,7 +1449,7 @@ const Working = memo(function Working() {
     }
     if (drafting && quietMs >= 20_000) return { text: "参数较长", tone: "" };
     if (!waitingModel || quietMs < margin) return null;
-    // 黄红两档把「多久没动静」写出来：它按上一个事件算，不是整轮的计时，免得看成整轮超时
+    // 两档黄色把「多久没动静」写出来：它按上一个事件算，不是整轮的计时，免得看成整轮超时
     if (quietMs >= 5 * 60_000) return { text: `${formatWait(quietMs)}没动静，可能卡住了`, tone: "warn" };
     if (quietMs >= 2 * 60_000) return { text: `${formatWait(quietMs)}没动静`, tone: "slow" };
     return { text: "想得比较久", tone: "" };

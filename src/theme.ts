@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { motionMs } from "./motion";
 
 // 外观偏好：配色、浅深（切换时一帧换完，照 DSH theme-flip）、自定义颜色覆写与 WCAG 对比度检查、三种字体角色、动效档位、页面缩放、界面字号。
-// 色值在 tokens.css（tools/gen-tokens.mjs 从 DSH 生成）和 styles/palette-urd.css（Urd 配色），这里只往 <html> 上写属性和覆写变量。
+// 色值在 tokens.css（取自 DSH）和 styles/palette-urd.css（Urd 配色），这里只往 <html> 上写属性和覆写变量。
 
 export interface Palette {
   id: string;

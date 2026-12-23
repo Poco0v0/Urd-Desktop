@@ -3,7 +3,7 @@ import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
 // 单元测试跑在真的 WebKit 里：和 macOS 上的 WKWebView 同一族引擎，IndexedDB、localStorage、requestAnimationFrame 都是真的。
-// 没装过浏览器时先跑 pnpm exec playwright install webkit
+// 没装过浏览器时先跑 pnpm exec playwright install webkit chromium（下面的界面测试两种引擎都跑）
 export default defineConfig({
   plugins: [react()],
   // 属性测试失败时照着打印的种子重现

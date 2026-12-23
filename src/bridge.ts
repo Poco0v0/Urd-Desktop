@@ -1,4 +1,4 @@
-// 和本地转发服务 /c2 的连接。协议见 ../docs/Bridge协议.md：
+// 选通道；下面是浏览器里经本地转发服务 /c2 的那条（转发服务不在本仓库）：
 //   下行 {state:[{name,payload}]} 握手快照；{t:"event",name,payload} 事件；{t:"reply",id,ok,value} 回包；
 //        {t:"relay",state,detail?} 转发服务自己的状态（ready / window_closed / window_ok / c2_not_running / switching / restarting / disconnected）。
 //   上行 {t:"invoke",id,cmd,args}。
@@ -265,7 +265,7 @@ export function readParentUsage(): unknown {
   }
 }
 
-/** 原版 C2 窗口内存里的 prefs 对象（只读用途）；拿不到时返回 null。 */
+/** 存着的设置（只读用途）：内置核心读 Urd 自己的，老 iframe 读原版 C2 窗口内存里的 prefs；拿不到时返回 null。 */
 export function readParentPrefs(): any | null {
   if (isCoreMode) return readCorePrefs();
   try {
@@ -277,6 +277,7 @@ export function readParentPrefs(): any | null {
 }
 
 /**
+ * 存设置。内置核心写 Urd 自己的（core_prefs），下面说的都是老 iframe。
  * 把改动写进原版 C2 的 prefs：改它内存里的对象，再调原版的 savePrefs() 落盘。
  * 不能直接写 localStorage["c2ly-prefs"]：原版下次 savePrefs() 会用内存里的旧值盖回去。
  * 值先在父窗口的 realm 里重建一份，iframe 刷新后对象仍然可用。

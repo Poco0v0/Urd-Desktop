@@ -1,7 +1,7 @@
 // C2 Vite 包装配置：不改动用户项目任何文件，在启动 Vite 时通过 --config 指向这里。
 // 1. 从用户项目（含 monorepo 提升的 node_modules）加载项目自己的 vite 和 vite.config.*（支持 .ts、defineConfig 函数、异步配置、无配置文件）。
 // 2. 如果项目自己没装 code-inspector-plugin，追加一份（关掉快捷键、浮标和自动打开编辑器，只注入 data-insp-path）。
-// 3. 追加一个极小的 transformIndexHtml 插件，把 bridge.js 注入页面 <head> 最前（支持点选改代码与 c2-preview 只读采集）。
+// 3. 追加一个极小的 transformIndexHtml 插件，把 bridge.js 注入页面 <head> 最前（点选改代码、c2-preview 读取和操作页面都靠它）。
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";

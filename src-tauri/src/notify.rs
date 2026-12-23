@@ -172,8 +172,9 @@ mod mac {
 }
 
 /// A system notification (the window decides when one is wanted).
-/// Tauri's notification plugin: shows under Urd's own name and icon (osascript showed
-/// "Script Editor"; the PowerShell toast used an app id Urd never registered).
+/// The packaged macOS app uses UNUserNotificationCenter and never falls back; dev builds and
+/// Windows use Tauri's plugin. Either way it shows under Urd's own name and icon (osascript
+/// showed "Script Editor"; the PowerShell toast used an app id Urd never registered).
 #[tauri::command]
 pub(crate) fn notify(
     app: AppHandle,

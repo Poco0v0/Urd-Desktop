@@ -62,7 +62,7 @@ export function attachHost(o: HostOpts): () => void {
         await setData(artId, d.key, d.value);
         return true;
       }
-      // download：弹系统「存储」框（原生要求 3 秒内有过点击，成品里的点击也算）
+      // download：弹系统「存储」框
       const name = typeof d.name === "string" ? d.name.split(/[\\/]/).pop()!.slice(0, 120) || "download" : "download";
       const args: Record<string, unknown> = { name };
       if (typeof d.text === "string") {

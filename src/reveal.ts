@@ -1,6 +1,6 @@
 // 流式回答逐字淡入，照 DSH features/chat-reveal：每个新到的字从全透明走 8 档到本色，用时 --dsh-claude-duration-stream-fade（240ms）。
-// 用 CSS Custom Highlight API 上色，不拆 DOM、不加 span。md() 每来一段就整段重写 innerHTML，所以字的位置按
-// 「这块回答拼起来的全文」里的下标记，每次重写后重新走一遍文本节点。样式在 styles.css 的 ::highlight(c2-tok-N)。
+// 用 CSS Custom Highlight API 上色，不拆 DOM、不加 span。分块画的时候只扫还在长的末块，它每来一段就重写 innerHTML，
+// 所以字的位置按「这一块的全文」里的下标记，每次重写后重新走一遍文本节点。样式在 styles.css 的 ::highlight(c2-tok-N)。
 import { motionMs } from "./motion";
 
 const STEPS = 8;
@@ -194,7 +194,7 @@ export function revealHandOff(from: HTMLElement, to: HTMLElement, cut: number) {
 }
 
 /**
- * 这块回答的 DOM 刚被改写过（AiMsg 的 useLayoutEffect 里调，浏览器还没画）：量出新长出来的字，排进淡入队列，
+ * 这块回答的 DOM 刚被改写过（AnswerBody、StreamCode 的 useLayoutEffect 里调，浏览器还没画）：量出新长出来的字，排进淡入队列，
  * 并立刻画一帧，让新字在第一帧就是透明的。
  */
 export function revealScan(el: HTMLElement | null, live: boolean) {

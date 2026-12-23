@@ -294,7 +294,7 @@ export function useSendBackEarly(id: string | null | undefined, typing: boolean)
   }, [id, local, typing, online]);
 }
 
-/** 侧栏和顶栏菜单里的一项：送回云端 / 移到这台电脑。不是 Cloud、共享项目里的、正在运行的、其他助手的（只能在云端）没有。 */
+/** 侧栏和顶栏菜单里的一项：送回云端 / 移到这台电脑。不是 Cloud、共享项目里的、正在运行的、其他助手的没有。 */
 export function MoveItem({ c, onDone }: { c: Session; onDone: () => void }) {
   const on = useC2(cloudOn),
     busy = useC2((s) => !!s.convMove);

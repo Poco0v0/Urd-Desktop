@@ -1,6 +1,5 @@
-// 顶栏（DSH 第 3 批 + 能力 D：可点改名的会话标题、更多菜单含导出/归档/删除、PR/CI 状态、对话/轨迹分段切换、轮次导航开关、工作区开关）。
-// 12-02 照 DSH 截图整理右上角：只留「对话 / 轨迹」、⋯ 视图菜单（轮次导航、导航位置、分屏）、工作区图标三样；
-// 会话操作挪到标题旁的下拉箭头，和 DSH 一样。
+// 顶栏（照 DSH）。左边：可点改名的会话标题，旁边的下拉箭头里是会话操作（导出、归档、删除等）；PR / CI 状态。
+// 右上角：「需要我」收件箱、「对话 / 轨迹」切换、⋯ 视图菜单（轮次导航、导航位置、分屏）、工作区开关。
 import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { isEmbedded, transport } from "../bridge";

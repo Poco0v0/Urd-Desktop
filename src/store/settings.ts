@@ -6,7 +6,7 @@ import type { Prefs, C2State, SetC2, GetC2 } from "./types";
 import { save } from "./local-cache";
 import { saveFailed, savingDraft } from "../edit-drafts";
 
-// 设置写回原版 C2：只在内嵌模式下有意义（浏览器开发模式没有原版窗口可写）。
+// 存设置：桌面主窗口写 Urd 自己的设置（core_prefs），老 iframe 写回原版 C2，其他情况跳过。
 export const persistToC2 = async (get: GetC2, patch: Record<string, unknown>) => {
   if (isEmbedded && !(await writeParentPrefs(patch))) {
     get().localNote("改动仅对本次使用生效。要保留这个设置，请在 C2 Cloud App 中修改。", "warn");

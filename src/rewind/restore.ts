@@ -288,7 +288,7 @@ export async function restoreToSnapshot(
       return { ok: false, stage: "backup-current", targetId, preRestoreId, error: "恢复在备份后中断（测试模拟）" };
     }
 
-    // 先算目标树相比当前树多出来的非忽略文件（恢复时应删除）
+    // 先算当前树比目标树多出来的文件（恢复时要删掉）
     const addedRes = await native.runGit(
       ["diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", target.tree, currentTree],
       { cwd: ctx.real, env, maxOutput: 4 * 1024 * 1024 },

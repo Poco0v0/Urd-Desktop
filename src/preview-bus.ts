@@ -67,7 +67,7 @@ function resolveTab(tabId?: string): { tab: PvTab | null; err?: string } {
   return last ? { tab: last } : { tab: null, err: "当前没有打开任何预览标签" };
 }
 
-/** 在当前窗口（主窗或弹出子窗）里直接执行单条只读查询。 */
+/** 在当前窗口（主窗或弹出子窗）里直接执行一条查询或动作。 */
 export async function handleLocalPreviewQuery(op: string, args: Record<string, unknown> = {}): Promise<unknown> {
   if (op === "preview_tabs") {
     const tabs = previewSnapshot().tabs.map(tabSummary);
@@ -185,7 +185,7 @@ export async function handleLocalPreviewQuery(op: string, args: Record<string, u
   throw new Error(`不支持的操作：${op}`);
 }
 
-/** 处理单条只读查询：若「预览」面板已弹出到独立窗口，自动转发给该子窗口执行。 */
+/** 处理一条查询或动作：若「预览」面板已弹出到独立窗口，自动转发给该子窗口执行。 */
 export async function handlePreviewBusQuery(op: string, args: Record<string, unknown> = {}): Promise<unknown> {
   const popWin = popoutWinId("preview");
   if (popWin != null) {

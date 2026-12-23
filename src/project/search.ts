@@ -108,7 +108,7 @@ export class Index {
 
   /**
    * 最相关的 k 块。rel 是相对分（0–1，按「每个查询词都命中一次」的分数归一），
-   * 低于 minRel 的不要；只命中单字、没有命中任何两字词或英文词的也不要（单字太泛）。
+   * 低于 minRel 的不要；只命中单个汉字的也不要（太泛），至少要命中一个两字词、英文词或数字。
    */
   search(q: string, k = 4, minRel = 0.18): Hit[] {
     const qt = [...new Set(tokenize(q))];

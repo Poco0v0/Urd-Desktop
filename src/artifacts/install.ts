@@ -1,4 +1,5 @@
-// 把成品的某一版装成一个真正的 Mac App（阶段 6）。
+// 把成品装到这台电脑：Windows 建快捷方式，点开是 Urd 的成品窗口（installShortcut）；
+// macOS 把某一版装成一个真正的 App，下面是它的样子。
 //   ~/Applications/C2 成品/<名字>.app
 //     Contents/MacOS/C2Artifact        app-host.swift 编译出来的小外壳（WKWebView），按源码哈希缓存在 C2Refresh/app-host/<哈希>/
 //     Contents/Resources/index.html    这一版的页面（app 模式：c2.* 交给外壳）

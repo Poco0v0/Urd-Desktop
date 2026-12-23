@@ -255,7 +255,7 @@ export async function readText(path: string, maxBytes?: number): Promise<string>
   return new TextDecoder().decode(await readFile(path, maxBytes));
 }
 
-/** 写 C2Refresh 数据目录下的文件（相对路径），其他地方会被拒。 */
+/** 写文件：相对路径按 C2Refresh 数据目录算，绝对路径照写。 */
 export const writeData = (rel: string, text: string, append = false) =>
   call<{ path: string; length: number }>("fs.write", { path: rel, text, append });
 

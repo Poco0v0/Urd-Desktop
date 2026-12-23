@@ -250,7 +250,7 @@ const cellStr = (c: XLSX.CellObject | undefined): string => {
   return c.f ? `${v}（=${c.f}）` : v;
 };
 
-/** 取一个区域，转成 Markdown 表（第一行当表头）；公式单元格写成「值（=公式）」。 */
+/** 取一个区域，转成 Markdown 表（表头是列字母，每行开头是行号）；公式单元格写成「值（=公式）」。 */
 export function sliceSheet(book: XLSX.WorkBook, sheet: string, range: string): SheetSlice {
   const ws = book.Sheets[sheet];
   const r = XLSX.utils.decode_range(range);

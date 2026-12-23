@@ -106,7 +106,7 @@ function OfficialBar() {
         <div className="updrow">
           <span className="updtitle">
             C2 现在是 {s.c2!.version || "未知版本"}，新界面还没在这个版本上核对过。切换账号会改 C2
-            的存储，核对前先停用。 核对方法见 <code>docs/Bridge协议.md</code>「C2 升级以后」。
+            的存储，核对前先停用。
           </span>
           <button
             className="ghost"

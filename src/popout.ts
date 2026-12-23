@@ -95,7 +95,7 @@ export function popoutWinId(tab: PanelTab): number | null {
 const pvWaits = new Map<number, { winId: number; ok: (v: unknown) => void; fail: (e: Error) => void; timer: number }>();
 let pvSeq = 0;
 
-/** 主窗口把 c2-preview 只读查询转发给已弹出的「预览」子窗口执行。 */
+/** 主窗口把 c2-preview 的查询和动作转发给已弹出的「预览」子窗口执行。 */
 export function askPopoutPreview(
   winId: number,
   op: string,

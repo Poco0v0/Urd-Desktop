@@ -1,4 +1,4 @@
-/** 额度只在发消息后从回复里拿到；刷新（Cmd+R / Cmd+Shift+R）后原版和新界面都没有，先用本机记下的最近一次。 */
+/** 本机记下的最近一次额度，按账号认：启动时先显示它，等核心的快照或新的推送来了再换。 */
 const USAGE_KEY = "c2-refresh-usage";
 export function saveUsageCache(active: string, usage: any) {
   try {

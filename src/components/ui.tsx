@@ -340,7 +340,7 @@ export function menuKeys(e: KeyboardEvent<HTMLElement>) {
 /**
  * 一组互斥的按钮，选中的那个底下有一块滑动高亮（240ms，glide 曲线）。
  * 高亮的位置和大小量的是选中按钮的盒子，换行时也盖得住。减弱动效时它照样滑（DSH 说这是功能性的）。
- * small 是顶栏视图切换用的小号。
+ * small 是紧凑处用的小号（设置页、首页、文件页）。
  */
 export function Segments<T extends string>({
   value,
