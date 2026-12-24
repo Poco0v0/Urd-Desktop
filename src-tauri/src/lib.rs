@@ -87,6 +87,8 @@ fn launch(app: &AppHandle, action: LaunchAction) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "macos")]
+    desktop::utf8_locale();
     let mut ctx = tauri::generate_context!();
     #[cfg(target_os = "macos")]
     cli_install::mac::handle_launch(&ctx.config().identifier);

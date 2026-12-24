@@ -1,7 +1,8 @@
-//! Claude 用鼠标键盘时，核心自己没管、由 Urd 补上的两件事：
+//! Claude 用鼠标键盘时，核心自己没管、由 Urd 补上的三件事：
 //! - 每一步都要用户批准。用户在 Urd 里一点「允许」，Urd 就到了最前面，盖住要操作的窗口，核心随后检查目标时就会拒绝。
 //!   所以弹确认时记下 Urd 后面那个窗口，点了允许先切回去，再让核心动手（`Front`）。
 //! - macOS 上核心按快捷键时没有松开修饰键（`release_modifiers`）。
+//! - macOS 上核心读写剪贴板时没有说明文字是 UTF-8（`utf8_locale`）。
 
 use std::time::{Duration, Instant};
 use tauri::WebviewWindow;
@@ -72,6 +73,18 @@ pub fn release_modifiers() {
             CGEvent::set_flags(Some(&up), CGEventFlags::empty());
             CGEvent::post(CGEventTapLocation::HIDEventTap, Some(&up));
         }
+    }
+}
+
+/// 核心用 `pbcopy` / `pbpaste` 读写剪贴板，它们按环境里的语言设置认文字。从访达启动的程序没有这个设置，
+/// 中文写进去变成空的、读出来是乱码。没有就补上。子进程也会带着：只补 `LC_CTYPE`，命令输出的语言不变；
+/// 不写成 `UTF-8`，ssh 会把它带到 Linux 上，那边没有这个名字。
+/// 要在起别的线程之前调。
+#[cfg(target_os = "macos")]
+pub fn utf8_locale() {
+    let set = |k| std::env::var_os(k).is_some_and(|v| !v.is_empty());
+    if !["LC_ALL", "LC_CTYPE", "LANG"].into_iter().any(set) {
+        std::env::set_var("LC_CTYPE", "en_US.UTF-8");
     }
 }
 

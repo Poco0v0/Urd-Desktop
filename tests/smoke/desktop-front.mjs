@@ -26,7 +26,8 @@ const tests = [
     "准备：Urd 在线，测试窗口在最前面",
     async () => {
       s = await server("A");
-      await boot("front", s);
+      // 从访达启动时没有语言设置，照那样启动
+      await boot("front", s, {}, { env: { LANG: "", LC_ALL: "", LC_CTYPE: "" } });
       fixture = spawn(exe, [state], { stdio: "ignore" });
       await until("测试窗口到最前面", () => target().active && front() === fixture.pid);
     },
@@ -47,6 +48,23 @@ const tests = [
       const reply = await approve("desktop_click", { ref });
       assert.equal(reply.error ?? null, null);
       await holds({ clicks: 1 });
+    },
+  ],
+  [
+    "剪贴板：中文写得进、读得出",
+    async () => {
+      const saved = join(box, "clipboard.plist");
+      clipboard("save", saved);
+      try {
+        const text = "剪贴板 abc 😀";
+        const wrote = await approve("desktop_clipboard", { text });
+        assert.equal(wrote.error ?? null, null);
+        assert.equal(clipboard("text"), text);
+        const read = await approve("desktop_clipboard", {});
+        assert.equal(read.result?.text, text);
+      } finally {
+        clipboard("restore", saved);
+      }
     },
   ],
   [
@@ -85,6 +103,27 @@ const tests = [
   ],
 ];
 
+/** 直接问系统剪贴板，不经过 pbcopy / pbpaste：text 读文字；save、restore 把用户原来的内容连同各种格式存起来、放回去 */
+function clipboard(action, file = "") {
+  const script = `ObjC.import("AppKit");
+    function run([action, file]) {
+      const board = $.NSPasteboard.generalPasteboard;
+      if (action === "text") return ObjC.unwrap(board.stringForType($.NSPasteboardTypeString)) ?? "";
+      if (action === "save") {
+        const all = $.NSMutableDictionary.dictionary;
+        for (const type of ObjC.unwrap(board.types) ?? []) {
+          const data = board.dataForType(type);
+          if (!data.isNil()) all.setObjectForKey(data, type);
+        }
+        if (!all.writeToFileAtomically(file, true)) throw new Error("剪贴板没存下来");
+        return;
+      }
+      const all = $.NSDictionary.dictionaryWithContentsOfFile(file);
+      board.clearContents;
+      for (const type of ObjC.unwrap(all.allKeys)) board.setDataForType(all.objectForKey(type), type);
+    }`;
+  return execFileSync("osascript", ["-l", "JavaScript", "-e", script, action, file], { encoding: "utf8" }).trimEnd();
+}
 /** 测试窗口最后变成这样；等不到就报它现在的样子 */
 async function holds(want) {
   await until("测试窗口的内容", () => Object.entries(want).every(([k, v]) => target()[k] === v), 3000).catch(() => {});
