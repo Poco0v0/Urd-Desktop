@@ -100,12 +100,12 @@ export async function server(name) {
       s.send({ t: "chat_event", session, kind, text: typeof v === "string" ? v : JSON.stringify(v) });
     },
     /** 让这台电脑做一件事（工具调用），等它的回答；写法照 crates/protocol 的 RpcRequest */
-    call(name, args, root = "") {
+    call(name, args, root = "", more = {}) {
       const id = ++rpc;
       s.live.send(
         Buffer.concat([
           Buffer.from([1]),
-          Buffer.from(JSON.stringify({ id, method: "tools/call", params: { root, name, arguments: args } })),
+          Buffer.from(JSON.stringify({ id, method: "tools/call", params: { root, name, arguments: args, ...more } })),
         ]),
       );
       return new Promise((ok) => replies.set(id, ok));

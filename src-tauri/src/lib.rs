@@ -6,6 +6,7 @@ mod artifact_win;
 mod c2;
 mod cli_install;
 mod crash;
+mod desktop;
 mod exit_guard;
 mod keepawake;
 mod kernel;
@@ -215,6 +216,10 @@ pub fn run() {
             // Claude 每用一步鼠标键盘，窗口都知道（顶上的「Claude 正在操控这台电脑」）
             let seen = app.handle().clone();
             c2ly_core::desktop::set_watcher(Box::new(move |tool, what| {
+                #[cfg(target_os = "macos")]
+                if tool == "desktop_key" {
+                    desktop::release_modifiers();
+                }
                 c2::desktop_step(&seen, tool, what)
             }));
             Ok(())

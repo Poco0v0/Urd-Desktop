@@ -6,6 +6,7 @@ mod identity;
 pub(crate) mod mcp_prefs;
 mod settings;
 
+use crate::desktop::Front;
 use c2ly_core::{
     consent::{Ask, Consent, Mode},
     supervisor::{run_device_loop, Control},
@@ -17,7 +18,7 @@ use std::{
     path::PathBuf,
     sync::{atomic::Ordering, Arc, Mutex},
 };
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tokio::sync::{mpsc, oneshot, Mutex as AsyncMutex, Notify};
 
 #[derive(Deserialize)]
@@ -68,6 +69,8 @@ struct Events {
     seq: u64,
     latest: BTreeMap<String, Event>,
     pending: BTreeMap<u64, (Event, oneshot::Sender<bool>)>,
+    /// 弹出每条鼠标键盘确认时，Urd 后面是哪个窗口
+    fronts: BTreeMap<u64, Front>,
     questions_open: bool,
 }
 impl Events {
@@ -90,6 +93,8 @@ impl Events {
             "c2ly-consent",
             json!({"id": id, "tool": ask.tool, "summary": ask.summary}),
         );
+        let pending = &self.pending;
+        self.fronts.retain(|id, _| pending.contains_key(id));
         self.pending.insert(id, (event.clone(), ask.reply));
         Some(event)
     }
@@ -183,9 +188,16 @@ fn install_asker(app: AppHandle, generation: u64, consent: &Consent) {
     consent.set_asker(tx);
     tauri::async_runtime::spawn(async move {
         while let Some(ask) = rx.recv().await {
+            // 切换应用这一步自己会换最前面的窗口，不用先切回去
+            let front = (c2ly_core::desktop::acts(&ask.tool) && ask.tool != "desktop_focus")
+                .then(Front::now)
+                .flatten();
             let state = app.state::<Core>();
             let mut events = state.events.lock().unwrap();
             if let Some(event) = events.queue_question(generation, ask) {
+                if let Some(front) = front {
+                    events.fronts.insert(event.seq, front);
+                }
                 let _ = app.emit("core-event", event);
             }
         }
@@ -479,8 +491,26 @@ pub fn core_snapshot(state: State<Core>) -> Value {
     state.events.lock().unwrap().snapshot()
 }
 #[tauri::command]
-pub fn consent_reply(state: State<Core>, id: u64, allow: bool, minutes: Option<u64>) -> bool {
-    reply_consent(&state, id, allow, minutes)
+pub async fn consent_reply(
+    window: WebviewWindow,
+    state: State<'_, Core>,
+    id: u64,
+    allow: bool,
+    minutes: Option<u64>,
+) -> Result<bool, ()> {
+    let front = {
+        let mut events = state.events.lock().unwrap();
+        // 已经超时、断开的那条不切窗口
+        let waiting = events
+            .pending
+            .get(&id)
+            .is_some_and(|(_, tx)| !tx.is_closed());
+        events.fronts.remove(&id).filter(|_| allow && waiting)
+    };
+    if let Some(front) = front {
+        let _ = tauri::async_runtime::spawn_blocking(move || front.restore(&window)).await;
+    }
+    Ok(reply_consent(&state, id, allow, minutes))
 }
 /// 答一条确认。鼠标键盘的问题点了「10 分钟内都允许」（minutes 1～60）：送达了才算，
 /// 这段时间里鼠标键盘不再问（官方 consent_reply 的 minutes）。

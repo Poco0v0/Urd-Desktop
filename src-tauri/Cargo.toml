@@ -59,6 +59,9 @@ objc2 = "0.6"
 objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSound", "UNNotificationTrigger", "UNUserNotificationCenter"] }
 objc2-foundation = { version = "0.3", features = ["NSArray", "NSData", "NSDictionary", "NSValue", "NSError", "NSGeometry", "NSString", "NSProcessInfo", "NSBundle", "NSUUID"] }
 objc2-app-kit = { version = "0.3", features = ["NSImage", "NSImageRep", "NSBitmapImageRep", "NSView", "NSResponder", "NSRunningApplication", "libc"] }
+# 窗口次序和修饰键（desktop.rs）
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFDictionary", "CFNumber", "CFString"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGEvent", "CGEventSource", "CGEventTypes", "CGGeometry", "CGRemoteOperation", "CGWindow"] }
 objc2-web-kit = { version = "0.3", features = ["WKWebView", "WKSnapshotConfiguration", "block2", "objc2-app-kit"] }
 block2 = "0.6"
 objc2-vision = "0.3"
@@ -66,7 +69,7 @@ objc2-vision = "0.3"
 [target.'cfg(windows)'.dependencies]
 arboard = { version = "3.7", default-features = false, features = ["image-data"] }
 # windows 和 webview2-com 的版本跟着 tauri 走（cargo tree 里只该有一份），不然 COM 类型对不上
-windows = { version = "0.62", features = ["Media_Ocr", "Graphics_Imaging", "Storage_Streams", "Foundation", "Foundation_Collections", "Globalization", "Win32_System_Com", "Win32_UI_Shell", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Storage_FileSystem", "Win32_System_Power", "Win32_System_Threading", "Win32_System_SystemServices", "Win32_System_DataExchange", "Win32_UI_Input_KeyboardAndMouse"] }
+windows = { version = "0.62", features = ["Media_Ocr", "Graphics_Imaging", "Storage_Streams", "Foundation", "Foundation_Collections", "Globalization", "Win32_System_Com", "Win32_UI_Shell", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_UI_WindowsAndMessaging", "Win32_Storage_FileSystem", "Win32_System_Power", "Win32_System_Threading", "Win32_System_SystemServices", "Win32_System_DataExchange", "Win32_UI_Input_KeyboardAndMouse"] }
 windows-registry = "0.6"
 webview2-com = "0.39"
 image = { version = "0.25", default-features = false, features = ["png", "ico"] }
