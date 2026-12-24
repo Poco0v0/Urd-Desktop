@@ -97,6 +97,19 @@ const tests = [
       assert.match(reply.error.message, /declined/);
       assert.equal(front(), pid());
       assert.equal(target().text, "换掉");
+    },
+  ],
+  [
+    // 放最后：这以后都不再问
+    "10 分钟内都允许：后面几步不再问，也落在测试窗口里",
+    async () => {
+      const first = await approve("desktop_type", { text: "第一步" }, "10 分钟内都允许");
+      assert.equal(first.error ?? null, null);
+      const reply = s.call("desktop_type", { text: "第二步" }, "", { access: "full" });
+      const early = await Promise.race([reply, sees(/Claude 想要操作鼠标键盘/)]);
+      assert.notEqual(early, true, "又问了一次");
+      assert.equal(early.error ?? null, null);
+      await holds({ other: "第一步第二步" });
       fixture.kill();
       await once(fixture, "exit");
     },
