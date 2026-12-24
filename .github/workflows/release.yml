@@ -2,11 +2,12 @@
 # 触发：推 v* 标签，或在 Actions 页手动跑。
 # 手动跑时可以勾「跳过测试」：同一提交本机 pnpm verify 已全过、只是发版机偶发挂时用。推标签触发的照旧先测。
 #
-# macOS 签名（可选，没配就是 ad-hoc，朋友第一次打开要 xattr -cr）：
+# macOS 签名（没配就是 ad-hoc）：
 #   APPLE_CERTIFICATE           自签证书导出的 .p12，base64 后的内容
 #   APPLE_CERTIFICATE_PASSWORD  导出 .p12 时设的密码
 #   APPLE_SIGNING_IDENTITY      证书名（钥匙串里显示的那个）
-# 签名身份固定，朋友授过的系统权限才不会随更新失效。不做公证（要付费开发者账号）。
+# 签名身份固定，用户授过的系统权限才不会随更新失效，所以这张证书不能换。
+# 不做公证（要付费开发者账号），第一次打开仍要 xattr -cr。
 # Windows 首版不签：自签对 SmartScreen 基本没用，首次运行点「更多信息 → 仍要运行」。
 #
 # 自动更新：TAURI_SIGNING_PRIVATE_KEY 给更新包签名（公钥在 tauri.conf.json），连同 latest.json 传到 Release。
@@ -106,25 +107,22 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # 只有配了证书才把签名变量放进环境；空变量会让打包去导入一个空证书而失败
-      - name: macOS 签名变量
+      # 证书由脚本导入，只把证书名交给 Tauri（原因见 scripts/mac-cert.sh）
+      - name: macOS 签名证书
         if: runner.os == 'macOS'
         shell: bash
         env:
-          CERT: ${{ secrets.APPLE_CERTIFICATE }}
-          CERT_PW: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
         run: |
-          if [ -n "$CERT" ] && [ -n "$IDENTITY" ]; then
-            {
-              echo "APPLE_CERTIFICATE<<EOF_CERT"; echo "$CERT"; echo "EOF_CERT"
-              echo "APPLE_CERTIFICATE_PASSWORD=$CERT_PW"
-              echo "APPLE_SIGNING_IDENTITY=$IDENTITY"
-            } >> "$GITHUB_ENV"
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$IDENTITY" ]; then
+            scripts/mac-cert.sh add "$RUNNER_TEMP/urd-sign.keychain-db"
+            echo "APPLE_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
             echo "用自签证书签名"
           else
             echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
-            echo "没配证书，ad-hoc 签名"
+            echo "::warning::没配证书，这一版是 ad-hoc 签名，用户更新后要重新授权辅助功能和屏幕录制"
           fi
 
       - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
