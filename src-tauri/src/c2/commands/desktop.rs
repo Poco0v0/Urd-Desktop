@@ -65,7 +65,7 @@ pub(crate) fn open_in_editor(
     line: Option<u32>,
 ) -> Result<(), String> {
     // A bare name or a partial path the answer used: the one file it names in the tree.
-    let rel = match c2ly_core::folders::find(&root, &rel)
+    let rel = match c2ly_core::folders::find(&root, &rel, false)
         .map_err(|e| e.to_string())?
         .as_slice()
     {

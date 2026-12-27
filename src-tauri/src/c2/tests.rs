@@ -424,6 +424,7 @@ async fn loopback() {
                 zip: false,
                 cert: None,
                 proof: None,
+                stops: false,
             },
         )
         .await
@@ -442,9 +443,16 @@ async fn loopback() {
             assert_eq!(id.as_deref(), Some("tracked"));
             assert_eq!(text, "pending");
         }
-        tx.send_json(PLANE_CONTROL, &ServerMsg::ChatSessions { sessions: vec![] })
-            .await
-            .unwrap();
+        tx.send_json(
+            PLANE_CONTROL,
+            &ServerMsg::ChatSessions {
+                sessions: vec![],
+                organize: None,
+                lead: None,
+            },
+        )
+        .await
+        .unwrap();
         assert_eq!(chat_rx.recv().await.unwrap()["t"], "sessions");
         // 其他助手的状态（agents_get 的回复和登录结束时的推送）要转到窗口：0.1.53 的核心把它丢了
         tx.send_json(
@@ -698,6 +706,7 @@ async fn accept_port_server(
             zip: false,
             cert: None,
             proof: None,
+            stops: false,
         },
     )
     .await
@@ -720,6 +729,7 @@ async fn send_port_event(tx: &c2ly_protocol::transport::MuxSender, kind: &str, b
             session: String::new(),
             kind: kind.into(),
             text: body.to_string(),
+            turn: None,
         },
     )
     .await

@@ -35,7 +35,7 @@ pub(crate) async fn list_dir(root: String, rel: String) -> Result<Vec<(String, b
 /// Where a path an answer named is in a project folder (see `folders::find`).
 #[tauri::command]
 pub(crate) async fn find_file(root: String, rel: String) -> Result<Vec<String>, String> {
-    tauri::async_runtime::spawn_blocking(move || c2ly_core::folders::find(&root, &rel))
+    tauri::async_runtime::spawn_blocking(move || c2ly_core::folders::find(&root, &rel, false))
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())

@@ -28,7 +28,12 @@ pub(crate) fn chat_send(
 
 #[tauri::command]
 pub(crate) fn chat_stop(session: String) -> Result<(), String> {
-    c2ly_core::chat::send(ClientMsg::ChatStop { session }).map_err(|e| e.to_string())
+    c2ly_core::chat::send(ClientMsg::ChatStop {
+        session,
+        turn: None,
+        ids: vec![],
+    })
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -41,6 +46,7 @@ pub(crate) fn chat_history(session: String) -> Result<(), String> {
     c2ly_core::chat::send(ClientMsg::ChatHistory {
         session,
         before: None,
+        live: false,
     })
     .map_err(|e| e.to_string())
 }
