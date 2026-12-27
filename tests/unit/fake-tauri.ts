@@ -25,7 +25,7 @@ export const fake = {
 localStorage.removeItem("c2desk-drafts");
 mockWindows("main");
 let linked = true;
-// 核心记着的未确认发送：照 c2/mod.rs 的 send_tracked，入过队的不被后来的暂存盖掉，收到 accepted 或 core_forget_send 才移走
+// 核心记着的未确认发送：照 c2/mod.rs 的 send_tracked，入过队的不被后来的暂存盖掉，收到 accepted、refused 或 core_forget_send 才移走
 const outbox = new Map<string, Obj>();
 mockIPC(
   (cmd, a) => {
@@ -78,8 +78,8 @@ let seq = 0;
 /** 核心推来一件事 */
 export const push = (name: string, payload: unknown) => {
   if (name === "c2ly-status") linked = String(payload).split("|")[0] === "online";
-  const accepted = name === "c2ly-chat" && (payload as Obj).kind === "accepted";
-  if (accepted) outbox.delete(String((payload as Obj).text));
+  const settled = name === "c2ly-chat" && ["accepted", "refused"].includes((payload as Obj).kind);
+  if (settled) outbox.delete(String((payload as Obj).text));
   return emit("core-event", { generation: 1, seq: ++seq, name, payload });
 };
 /** 服务器来的对话消息 */

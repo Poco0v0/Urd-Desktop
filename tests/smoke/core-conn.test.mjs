@@ -1,7 +1,7 @@
 // 内置核心的判断逻辑：激活码、停连原因、换地址、从官方导入、定时任务。不联网、不碰核心。
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { translateServerText } from "../../src/cloud/server-text.ts";
+import { translateServerText, withoutOriginal } from "../../src/cloud/server-text.ts";
 import {
   HOME_SERVER,
   inviteWhy,
@@ -316,6 +316,26 @@ test("文档里列出的对话和并发错误都有中文", () => {
     "signature verification failed (this server needs C2 Cloud 0.1.47 or later)",
   ])
     assert.match(translateServerText(said), /[一-鿿]/, said);
+});
+
+// 原话抄自 c2-cloud-client 00ec58c apps/desktop/ui/i18n.js 的 serverText
+test("收下以后又没发成的：说清原因，原文只在没另外还给人时才带上", () => {
+  const said = (why) => `Your message was not sent (${why}); send it again if you still want it:\n第一行: a\n第二行`;
+  for (const [why, zh] of [
+    ["from during the update", "是更新期间写的"],
+    ["it could not be saved", "没能保存"],
+    ["the conversation was stopped first", "对话先被停止了"],
+    ["the assistant had ended first", "助手先结束了"],
+  ]) {
+    const full = translateServerText(said(why)),
+      bare = translateServerText(withoutOriginal(said(why)));
+    assert.ok(full.includes(zh) && full.endsWith("第一行: a\n第二行"), full);
+    assert.ok(bare.includes(zh) && !bare.includes("第一行"), bare);
+  }
+  const later =
+    "Your message was not sent (it could not be saved), and the server may still send it by itself later; wait before you send it again:\n原话";
+  assert.match(translateServerText(withoutOriginal(later)), /不要马上重发/);
+  assert.equal(withoutOriginal("the server is busy (memory): x"), "the server is busy (memory): x");
 });
 
 // 原话抄自 c2-cloud-client 00a1c85 docs/limits-errors.md「使用规则」

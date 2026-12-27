@@ -181,9 +181,17 @@ export function restoreUnacked(entries: Unacked[]) {
 }
 export const onAccepted = (id: string) => patch(id, { accepted: true });
 
+// 从发件箱收起的最后几条：停止时排着队的消息，常常是这一轮先闲下来，服务器才说它没发出去
+const SETTLED_MAX = 10;
+const settled = new Map<string, Waiting>();
+function settle(u: Waiting) {
+  if (!u.rewind) settled.set(u.id, u);
+  if (settled.size > SETTLED_MAX) settled.delete(settled.keys().next().value!);
+  return drop(u);
+}
 function landed(u: Waiting) {
   if (!u.rewind && !u.accepted) forget(u.id);
-  return drop(u);
+  return settle(u);
 }
 
 const pendingUsers = (account: string, session: string) =>
@@ -239,6 +247,7 @@ export function onCreated(account: string, session: string, title: string, title
   const cb = creationListeners.get(u.msg);
   creationListeners.delete(u.msg);
   landed(u);
+  if (settled.has(u.id)) settled.set(u.id, { ...u, msg: { ...u.msg, session } }); // 之后被退回的话，字回到新对话里
   cb?.(session);
   return u;
 }
@@ -280,15 +289,47 @@ export function onHistoryUsers(
 }
 /** 一轮结束：服务器收下的都办完了 */
 export function onIdle(account: string, session: string) {
-  for (const u of all()) if (u.account === account && u.accepted && u.msg.session === session) drop(u);
+  for (const u of all()) if (u.account === account && u.accepted && u.msg.session === session) settle(u);
 }
 
 // 服务器收下以后又说不办的原话（官方仓 docs/limits-errors.md「对话」）。别的错误是这一轮里出的，消息已经在对话里了。
 const REFUSED =
   /^(the message is too long|at most \d+ images|images must be|an image is larger|unknown model|\d+ conversations are already working|the model or effort can change|this conversation is working on another|no such conversation|this device has used its|the service is locked|paused:|the server is busy|too many messages are waiting|no Claude Code sign-in|the administrator has paused|[A-Z][\w ()-]*? is not (?:offered on this server|signed in)|this is only available in a conversation with Claude)/;
 export const isRefusal = (text: string) => REFUSED.test(text);
+
+// 核心 0.1.67 起的服务器按编号说不收哪条（refused），原因用随后那句 error 说。u 空着是别处发的：
+// 也占一个位置，那句原因不能再拿去认领这边正在等的。
+const REASON_WAIT_MS = 1000;
+let refusals: { u?: Waiting; timer: number; end: () => void }[] = [];
+/** 服务器按编号说不收这条，之后不再自动发。一直没说原因就直接交给 giveUp 还给人 */
+export function onRefusedId(id: string, giveUp: (u: Waiting) => void) {
+  const waiting = find(id);
+  const u = waiting ? drop(waiting) : settled.get(id);
+  settled.delete(id);
+  const end = () => {
+    clearTimeout(entry.timer);
+    refusals = refusals.filter((x) => x !== entry);
+    if (u) giveUp(u);
+  };
+  const entry = { u, end, timer: window.setTimeout(end, REASON_WAIT_MS) };
+  refusals.push(entry);
+}
+/** 断线了：原因不会再来，重连后的第一句报错说的是别的事 */
+export const refusalsCut = () => refusals.slice().forEach((x) => x.end());
+/** 这句原因说的是刚按编号拒掉的哪一条；undefined 是没有在等原因的 */
+function refusalOf(session: string) {
+  return refusals.find(({ u }) => !u || !session || !whereOf(u) || whereOf(u) === session);
+}
+
 /** 服务器不办这条：返回它，把字还给人。后台任务先于设置页认领自己的错误。 */
 export function onRefused(account: string, session: string, text: string, backgroundOnly = false): Waiting | undefined {
+  const named = refusalOf(session);
+  if (named) {
+    if (backgroundOnly && !named.u?.background) return;
+    clearTimeout(named.timer);
+    refusals = refusals.filter((x) => x !== named);
+    return named.u;
+  }
   if (!isRefusal(text)) return;
   const u = all().find(
     (x) => x.account === account && (x.accepted || x.rewind) && (session ? whereOf(x) === session : startsNew(x)),

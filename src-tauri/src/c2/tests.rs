@@ -190,6 +190,31 @@ fn core_snapshot_keeps_pending_sends_when_the_connection_changes() {
     assert_eq!(events.snapshot()["outbox"], json!([held, sent]));
 }
 
+#[test]
+fn a_refused_send_is_not_handed_back_after_a_reload() {
+    let mut events = Events::default();
+    for id in ["taken", "refused", "waiting"] {
+        events
+            .outbox
+            .insert(id.into(), json!({"msg": {"id": id}, "sent": true}));
+    }
+    for (kind, text) in [
+        ("accepted", "taken"),
+        ("refused", "refused"),
+        ("error", "waiting"),
+    ] {
+        let (name, value) = classify_report_line(format!(
+            "chat:{}",
+            json!({"t": "event", "session": "", "kind": kind, "text": text})
+        ));
+        events.settle(&name, &value);
+    }
+    assert_eq!(
+        events.snapshot()["outbox"],
+        json!([{"msg": {"id": "waiting"}, "sent": true}])
+    );
+}
+
 #[tokio::test]
 async fn pinned_login_consent_messages_and_reconnect() {
     if run_in_child("pinned_login_consent_messages_and_reconnect") {

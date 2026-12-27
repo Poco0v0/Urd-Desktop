@@ -124,6 +124,15 @@ impl Events {
         self.questions_open = true;
     }
 
+    /// 服务器收下了，或说了不收：窗口重新加载后都不再重发。
+    fn settle(&mut self, name: &str, value: &Value) {
+        if name == "c2ly-chat" && (value["kind"] == "accepted" || value["kind"] == "refused") {
+            if let Some(id) = value["text"].as_str() {
+                self.outbox.remove(id);
+            }
+        }
+    }
+
     fn close_questions(&mut self) {
         self.questions_open = false;
         self.pending.clear();
@@ -238,11 +247,7 @@ fn report(app: &AppHandle, generation: u64, line: String) {
         return;
     }
     let (name, value) = classify_report_line(line);
-    if name == "c2ly-chat" && value["kind"] == "accepted" {
-        if let Some(id) = value["text"].as_str() {
-            events.outbox.remove(id);
-        }
-    }
+    events.settle(&name, &value);
     let event = events.event(&name, value);
     if matches!(
         name.as_str(),

@@ -34,6 +34,7 @@ import { setUploadNote, useUploads } from "./cloud/upload";
 import { cloudShell } from "./cloud/shell";
 import { keepClaudeModels } from "./cloud/claude-models";
 import { onSettingsError, onSettingsMsg, serverText, watchClipboardCode } from "./cloud/settings";
+import { withoutOriginal } from "./cloud/server-text";
 import {
   agentAlertRows,
   agentErr,
@@ -325,7 +326,10 @@ export const useC2 = create<C2State>((set, get, api) => {
     }
     const s = get(),
       session = whereOf(u);
-    if (u.account !== s.prefs.active) return; // 另一个账号写的，不放到这边
+    if (u.account !== s.prefs.active) {
+      rememberReturnNote(sendScope(u.account, session), returnLine(u, why)); // 另一个账号写的，不放到这边，切回去再看
+      return;
+    }
     clearSendEcho(u);
     const images: { media_type: string; data: string }[] = u.msg.images || [];
     const line = returnLine(u, why);
@@ -356,7 +360,16 @@ export const useC2 = create<C2State>((set, get, api) => {
         if (why || lost) s.localNote(`${why || "有一条消息没有发出"}，文字已放回输入框。${lost}`, "err");
         return;
       }
-      set({ draftInsert: { text: u.typed, images, seq: ++draftSeq, lost: why } });
+      // 一次退回几条时，前一条可能还没放进输入框：接在它后面，别盖掉
+      const before = s.draftInsert?.lost !== undefined ? s.draftInsert : null;
+      set({
+        draftInsert: {
+          text: [before?.text, u.typed].filter(Boolean).join("\n\n"),
+          images: [...(before?.images || []), ...images],
+          seq: ++draftSeq,
+          lost: why || before?.lost || "",
+        },
+      });
       return;
     }
     if (!session && s.current) {
@@ -850,7 +863,7 @@ export const useC2 = create<C2State>((set, get, api) => {
       return;
     }
     if (kind === "error" && !v.session && s.acctAsk === "busy") set({ acctAsk: "" });
-    if (consumeServiceReply(kind, v.text)) return;
+    if (consumeServiceReply(kind, v.text, (u) => giveBack(u, u.background ? "服务器没有收下这条消息" : ""))) return;
     if (v.session) onHandoffEvent(v.session, kind, String(v.text ?? ""));
     if (kind === "user") onLanded(s.prefs.active, v.session!, String(v.text ?? ""));
     if (kind === "status" && v.text === "idle") onIdle(s.prefs.active, v.session!);
@@ -885,8 +898,16 @@ export const useC2 = create<C2State>((set, get, api) => {
       return;
     }
     if (kind === "error") {
-      const back = onRefused(s.prefs.active, v.session!, String(v.text ?? ""));
-      if (back) queueMicrotask(() => giveBack(back, "")); // 先让下面把原因写进对话
+      const text = String(v.text ?? ""),
+        back = onRefused(s.prefs.active, v.session!, text);
+      if (back?.background) {
+        giveBack(back, serverText(text));
+        return;
+      }
+      if (back) {
+        v = { ...v, text: withoutOriginal(text) };
+        queueMicrotask(() => giveBack(back, "")); // 先让下面把原因写进对话
+      }
     }
     if (v.session === s.splitSession && splitTl) {
       showInSplit(splitTl, v, s);

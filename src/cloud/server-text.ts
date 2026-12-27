@@ -20,7 +20,35 @@ function ruleWhy(w: string) {
   return "公司禁用词";
 }
 
+/** 服务器收下以后又没发成的消息，error 里带着原文 */
+const NOT_SENT = /^(Your message was not sent \(([^)]*)\)[^:]*):\s*([\s\S]*)$/;
+/** 原文另外还给了人（放回输入框）时，这句里不再抄一遍 */
+export const withoutOriginal = (msg: string) => msg.replace(NOT_SENT, "$1");
+function notSentWhy(w: string) {
+  if (/during the update/.test(w)) return "是更新期间写的";
+  if (/saved/.test(w)) return "没能保存";
+  if (/stopped/.test(w)) return "对话先被停止了";
+  return "助手先结束了";
+}
+
 const RULES: Rule[] = [
+  // 收下以后又没发成的（对照官方 0.1.68 00ec58c）
+  [
+    /^Your message was not sent \(.+?\), and the server may still send it by itself later[^:]*(?::\s*([\s\S]*))?$/,
+    (m) => `消息没有发出去，不过服务器稍后可能会自己发出。先等一等，不要马上重发。${m[1] ? `原文是：\n${m[1]}` : ""}`,
+  ],
+  [
+    /^Your message was not sent \((.+?)\)[^:]*(?::\s*([\s\S]*))?$/,
+    (m) => `消息没有发出去（${notSentWhy(m[1])}），还需要的话请再发一次。${m[2] ? `原文是：\n${m[2]}` : ""}`,
+  ],
+  [
+    /^part of this conversation could not be saved on the server/,
+    () => "有一段对话没能存到服务器上：现在看得到，下次打开时可能就没有了。需要的内容请先复制下来。",
+  ],
+  [
+    /^the server is restarting for an update; send this again in a moment$/,
+    () => "服务器正在重启更新，请稍后再发一次。",
+  ],
   [/nothing answers on port (\d+) in your cloud computer/, (m) => `云端电脑的 ${m[1]} 端口没有服务响应。`],
   [/your cloud computer is not running/, () => "云端电脑没有运行：先开一个云端对话或终端，再转发端口。"],
   [

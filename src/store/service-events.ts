@@ -13,7 +13,7 @@ import { isLocalBackup, onLocalBackup, resetLocalBackup } from "../core/local-ba
 import { resetNet } from "../cloud/net";
 import { isResetEvent, onResetEvent, resetResets } from "../cloud/resets";
 import { resetUploads } from "../cloud/upload";
-import { onAccepted } from "../cloud/send";
+import { onAccepted, onRefusedId, type Waiting } from "../cloud/send";
 import type { C2State } from "./types";
 
 export function consumePrivateReply(v: any, note: C2State["localNote"]): boolean {
@@ -45,9 +45,13 @@ export function consumePrivateReply(v: any, note: C2State["localNote"]): boolean
   return false;
 }
 
-export function consumeServiceReply(kind: string, text: unknown): boolean {
+export function consumeServiceReply(kind: string, text: unknown, giveBack: (u: Waiting) => void): boolean {
   if (kind === "accepted") {
     onAccepted(String(text || ""));
+    return true;
+  }
+  if (kind === "refused") {
+    onRefusedId(String(text || ""), giveBack);
     return true;
   }
   if (isConvEvent(kind)) {

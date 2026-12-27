@@ -7,7 +7,7 @@ import { expiryReminder, fetchResets, quotaAlerts } from "../cloud/resets";
 import { fetchAgents, offlineAgents } from "../cloud/agents";
 import { offlineCloudSet } from "../cloud/settings";
 import { ask } from "../components/ui";
-import { lostRewinds, resendUnacked, type Waiting } from "../cloud/send";
+import { lostRewinds, refusalsCut, resendUnacked, type Waiting } from "../cloud/send";
 import type { SetC2, GetC2 } from "./types";
 import { cloudOn, liveQuota } from "./selectors";
 import { saveUsageCache } from "./local-cache";
@@ -87,6 +87,7 @@ export function bindConnection(set: SetC2, get: GetC2, hooks: ConnectionHooks) {
     const stoppedWithError = isCoreMode && raw.startsWith("stopped|");
     set({ status: next, ...(stoppedWithError ? { consents: [], consentReplies: new Set<string>() } : {}) });
     if (next !== "online") {
+      refusalsCut();
       cancelHistory();
       cancelExports();
       offlineCloudSet();
