@@ -13,18 +13,17 @@ const box = () => input.element() as HTMLTextAreaElement;
 const zoomTo = (zoom: number) => applyTheme({ ...loadTheme(), zoom }, false, false);
 
 const bar = () => document.querySelector<HTMLElement>(".caret-bar.on");
-/** 等光标滑到位 */
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+/** 等光标画好、滑到位。光标在下一帧才画，机器慢时一帧能拖很久，只看位置停没停会读到旧的 */
 async function caretStill() {
-  let last = "";
-  await expect
-    .poll(() => {
-      const r = bar()?.getBoundingClientRect();
-      const now = r ? `${r.left},${r.top}` : "";
-      const still = !!now && now === last;
-      last = now;
-      return still;
-    })
-    .toBe(true);
+  await frame();
+  await frame();
+  await expect.poll(bar, { message: "光标画出来了" }).toBeTruthy();
+  const sliding = () =>
+    bar()
+      ?.getAnimations()
+      .filter((a) => a instanceof CSSTransition) ?? [];
+  while (sliding().length) await Promise.allSettled(sliding().map((a) => a.finished));
 }
 /** 点画出来的光标正中，返回落点 */
 async function clickCaret() {
@@ -33,6 +32,14 @@ async function clickCaret() {
     t = box().getBoundingClientRect();
   await userEvent.click(input, { position: { x: b.left + b.width / 2 - t.left, y: b.top + b.height / 2 - t.top } });
   return box().selectionStart;
+}
+
+/** 一次放进一整段草稿。fill 逐行插入，两千行在 CI 上要 9 秒，慢的是浏览器，不是输入框 */
+function putDraft(text: string) {
+  const el = box();
+  el.focus();
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(el, text);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -62,7 +69,8 @@ test.each([
 ])("输入框宽度带小数，%s：光标画在真正的插入点上", async (_, zoom, draft) => {
   zoomTo(zoom);
   const host = await show(<Composer />);
-  await userEvent.fill(input, draft);
+  putDraft(draft);
+  await expect.element(input).toHaveValue(draft);
   const size = parseFloat(getComputedStyle(box()).fontSize);
   const scrollbar = box().offsetWidth - box().clientWidth;
   const width = () => box().getBoundingClientRect().width / zoom;
@@ -70,7 +78,8 @@ test.each([
   const want = 24 * size - 0.4 + scrollbar;
   host.style.width = `${600 + want - (width() - (host.getBoundingClientRect().width / zoom - 600))}px`;
   await expect.poll(() => Math.abs(width() - want)).toBeLessThan(0.1);
-  await userEvent.keyboard("{End}中");
+  // 要用键盘上有的字：打「中」走的是 insertText，WebKit 不会跟着滚到光标处，光标在看不见的地方就不画
+  await userEvent.keyboard("{End}a");
   expect(await clickCaret()).toBe(draft.length + 1);
 });
 

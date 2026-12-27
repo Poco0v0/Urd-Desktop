@@ -296,7 +296,11 @@ for (const start of [7, 1, 2, 99])
     expect(docs.size, "随机数没有早早循环").toBe(1000);
   });
 
-test("随机拼出来的 1000 对回答：后一段和前一段共用开头几行，接着前一段的切点解析也和从头解析一样", () => {
+// 同样 1000 对，分两个用例解析：放在一起在 Windows CI 的 WebKit 上要 13 秒，机器一忙就超过 15 秒的上限
+test.each([
+  [1, 500],
+  [501, 1000],
+])("随机拼出来的回答，第 %i～%i 对：后一段和前一段共用开头几行，接着前一段的切点解析也和从头解析一样", (from, to) => {
   const bits = [
     "- 项",
     "1. 一",
@@ -350,10 +354,11 @@ test("随机拼出来的 1000 对回答：后一段和前一段共用开头几�
     return l;
   };
   const pairs = new Set<string>();
-  for (let pair = 0; pair < 1000; pair++) {
+  for (let pair = 1; pair <= 1000; pair++) {
     const a = doc([LONG, ""]);
     const b = doc(a.slice(0, 2 + rand(12))).join("\n");
     pairs.add(a.join("\n") + "\0" + b);
+    if (pair < from || pair > to) continue;
     const ends = (t: string) => Array.from({ length: t.length - LONG.length + 1 }, (_, i) => LONG.length + i);
     const want = ends(b).map((n) => fresh(b.slice(0, n)));
     const streamA = () => {
