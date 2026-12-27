@@ -9,7 +9,7 @@ import { saveHomePrefs } from "../../src/components/Home";
 import { put, useDisk } from "../ui/disk";
 import { docx, png, pptx, textPdf, xlsx } from "../ui/samples";
 import { closeAllPopovers } from "../../src/components/ui";
-import { useConn } from "../../src/core/conn";
+import { KEYCHAIN_ASKS, useConn } from "../../src/core/conn";
 import { writeCorePrefs } from "../../src/core/transport";
 import { useAppUpdate } from "../../src/app-update";
 import { useC2 } from "../../src/store";
@@ -108,6 +108,25 @@ const shots: Record<string, () => unknown> = {
     await expect.poll(() => CSS.highlights?.has("chat-find-current")).toBe(true);
   },
   "quota-high": () => usage(91, 64),
+  /** 更新后第一次连接，等人答系统的钥匙串窗口 */
+  keychain: () => useConn.setState({ busy: KEYCHAIN_ASKS, running: false }),
+  "keychain-narrow": async () => {
+    await page.viewport(820, 820);
+    shots.keychain();
+  },
+  "set-acct-keychain": () => {
+    shots.keychain();
+    settings("account")();
+  },
+  /** 额度用完会自动继续：取消已经发出，等服务器答复 */
+  resume: async () => {
+    await talking();
+    for (const turn of ["t1", "t2"]) {
+      await chat({ t: "event", session: "a", kind: "resume_turn", text: turn });
+      await chat({ t: "event", session: "a", kind: "resume_at", text: String(now + 3600) });
+    }
+    await page.getByRole("button", { name: "不要自动继续" }).last().click();
+  },
   rail: () => page.getByRole("button", { name: "收起侧栏" }).first().click(),
   "set-acct-more": async () => {
     settings("account")();

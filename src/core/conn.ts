@@ -11,7 +11,7 @@ import { importFromOfficial, officialInfo, openOfficial, quitOfficial } from "./
 import { altOf, isCardKey, parseKey } from "./invite";
 import { PRIVACY_VERSION } from "./privacy-text";
 import { readCorePrefs, writeCorePrefs } from "./transport";
-import { hasDesktop } from "../paths";
+import { hasDesktop, isMac } from "../paths";
 
 /** 内置核心只有主窗口能管连接 */
 export const ownsCore = isCoreMode && isEmbedded;
@@ -130,6 +130,23 @@ async function halt() {
   }
 }
 
+const KEY_WAIT_MS = 3000;
+export const KEYCHAIN_ASKS =
+  "macOS 在问能不能读取这台电脑的登录密钥（更新后会问一次）。请在弹出的钥匙串窗口里点「始终允许」；没看到的话，它可能被别的窗口挡住了。";
+/** 预检要读钥匙串里的登录密钥。Urd 更新后 macOS 会先弹窗问，没答之前一直停在这：等久了就说清楚在等什么（照官方 0.1.68） */
+async function prepare(args: Obj) {
+  const { busy } = get();
+  const asking = window.setTimeout(() => {
+    if (isMac()) set({ busy: KEYCHAIN_ASKS });
+  }, KEY_WAIT_MS);
+  try {
+    await invoke("core_prepare", args);
+  } finally {
+    clearTimeout(asking);
+    set({ busy });
+  }
+}
+
 async function launch() {
   const p = prefs(),
     c = activeConn();
@@ -143,7 +160,7 @@ async function launch() {
     return;
   }
   if (get().running) await halt();
-  await invoke("core_prepare", {
+  await prepare({
     connection: {
       url: c.url,
       pin: c.pin || "",
