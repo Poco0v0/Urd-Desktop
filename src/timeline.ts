@@ -67,7 +67,7 @@ export type Item = { eventId?: number } &
         child: string;
       }
     // more：任务到了单次上限，带「继续」；handoff：带「带摘要开新对话」
-    // back：分叉出来的对话，点了回到原对话
+    // back：分叉出来的对话，点了回到原对话。keep：断着时写的，重连重画后再留一次
     | {
         k: "note";
         id: number;
@@ -76,6 +76,7 @@ export type Item = { eventId?: number } &
         more?: boolean;
         handoff?: boolean;
         back?: string;
+        keep?: boolean;
       }
   );
 
@@ -274,6 +275,8 @@ export class Timeline {
   /** 没在运行的 MCP 服务 → 说这件事的那条提示，每个只说一次 */
   private mcpOff = new Map<string, number>();
   private resumeTurn = "";
+  /** 有「不要自动继续」还能按 */
+  private resumeLive = false;
   private head = new PageHead();
   /** 最近一个 mark 事件（原版 app.js 的 lastMark）。发消息时记进快照，以后按它找这一轮的快照 */
   lastMark: string | null | undefined;
@@ -431,8 +434,8 @@ export class Timeline {
     // lastTool 留到下一轮再清：停下时服务器先发 error、stats 收轮，正在跑的命令的报错之后才到，要记回那一步
     this.thinking = null;
   }
-  note(text: string, tone?: "err" | "warn" | "starting", handoff?: boolean, back?: string) {
-    this.push({ k: "note", id: nid(), text, tone, handoff, back });
+  note(text: string, tone?: "err" | "warn" | "starting", handoff?: boolean, back?: string, keep?: boolean) {
+    this.push({ k: "note", id: nid(), text, tone, handoff, back, keep });
   }
   removeStarting() {
     if (this.items.some((i) => i.k === "note" && i.tone === "starting"))
@@ -445,7 +448,16 @@ export class Timeline {
   private pushResume(text: string, live: boolean) {
     const turn = this.resumeTurn || undefined;
     this.resumeTurn = "";
+    this.resumeLive ||= live;
     this.push({ k: "resume", id: nid(), text, live, turn, session: this.session });
+  }
+  /** 又说了话，或者已经翻篇：不会再自动继续，按钮收起，免得停掉别的一轮 */
+  private retireResume() {
+    if (!this.resumeLive) return;
+    this.resumeLive = false;
+    this.items.forEach((it, i) => {
+      if (it.k === "resume" && it.live) this.set(i, { ...it, live: false });
+    });
   }
   /** 会自动继续的那一轮的取消办到哪了 */
   markResume(turn: string, state: { asking: boolean; canceled?: boolean }) {
@@ -481,6 +493,7 @@ export class Timeline {
     }
     switch (kind) {
       case "user":
+        this.retireResume();
         this.newTurn();
         this.endHead();
         this.stats = { ...this.stats, turns: this.stats.turns + 1 };
@@ -745,9 +758,13 @@ export class Timeline {
       case "resume_turn":
         this.resumeTurn = text;
         return;
-      case "resume_at":
-        if (Number(text)) this.pushResume(resumeText(Number(text)), !replaying);
+      case "resume_at": {
+        const when = Number(text) * 1000;
+        // 重画出来的，时间没到、知道是哪一轮的照样能取消
+        if (when) this.pushResume(resumeText(when / 1000), !replaying || (!!this.resumeTurn && when > Date.now()));
+        this.resumeTurn = "";
         return;
+      }
       // 服务器更新打断了这一轮：重启后它自己接着做，和 resume_at 一样可以取消（照官方 62c191c）
       case "restarted":
         this.pushResume(RESTARTED, !replaying);
@@ -813,6 +830,7 @@ export class Timeline {
   loadPage(events: ChatEvent[], older: boolean, running = false, more = false) {
     if (!older) {
       const prevItems = this.items;
+      const kept = prevItems.flatMap((it) => (it.k === "note" && it.keep ? [{ ...it, keep: false }] : []));
       this.items = [];
       this.todos = [];
       this.context = 0;
@@ -825,6 +843,7 @@ export class Timeline {
       this.firstTurn = more ? null : { user: 0, results: 0 };
       this.streaming = this.group = null;
       this.thinking = this.lastTool = null;
+      this.resumeTurn = "";
       this.agents.clear();
       this.cc.clear();
       this.mcpOff.clear();
@@ -855,6 +874,7 @@ export class Timeline {
             if (reused !== undefined) this.mcpOff.set(server, reused);
           }
         }
+        this.items.push(...kept);
       } finally {
         this.batching = false;
       }
@@ -868,6 +888,7 @@ export class Timeline {
     sub.batching = true;
     try {
       sub.replay(events);
+      sub.retireResume();
       // 只补原来那一页的第一条。拼接之后第一条可能已经属于更早的页。
       const first = this.items.findIndex((it) => it.k === "user");
       const user = this.items[first];

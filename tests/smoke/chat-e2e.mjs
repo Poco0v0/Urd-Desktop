@@ -292,6 +292,52 @@ test("断着网点停止：正在跑的命令马上停，连上后补说停的�
   assert.equal(s.count("chat_stop"), 1, "只说一次，不会再停后来的那一轮");
 });
 
+test("断着网停下，再断开、重新连接：先告诉服务器停的是哪一轮，没送到的那句不会被接着做", async () => {
+  const { s, c, start } = await scene("stop-again");
+  s.welcome = { stops: true };
+  c.reply = async (v) => {
+    s.send({ t: "chat_turn", session: v.id, turn: "t1" });
+    c.say(v, "delta", "开始做了");
+  };
+  const take = s.on.chat_send,
+    heard = [];
+  let lost = false,
+    off = [];
+  s.on.chat_send = (m) => {
+    if (lost) return; // 线已经死了，写进去的没到
+    heard.push(m.text);
+    if (!off.includes(m.id)) return take(m);
+    // 照真服务器：停止里点了名的，之后才到的也不收
+    s.event("refused", m.id);
+    const why = "Your message was not sent (the conversation was stopped first); send it again if you still want it:";
+    s.event("error", `${why}\n${m.text}`, m.session);
+  };
+  s.on.chat_stop = (m) => {
+    heard.push(`停 ${m.turn}`);
+    off = m.ids ?? [];
+    s.send({ t: "chat_stopped", session: m.session, turn: m.turn, ids: m.ids });
+  };
+  await start();
+  await send("跑一件长的事");
+  await until("开始回答", async () => (await said()).includes("开始做了"));
+  lost = true;
+  await send("再加一件");
+  await sees(/再加一件\s+.*服务器还没回话/, 5000);
+  s.refuse = () => "this device already has an active session";
+  s.kick();
+  await until("掉线", () => js('return app.useC2.getState().status !== "online"'));
+  await js(`document.querySelector('.composer button[aria-label="停止"]').click()`);
+  await sees(/已在这台电脑上停下；连上服务器后会告诉它/);
+  await js("await app.conn.disconnect()");
+  [lost, s.refuse] = [false, () => null];
+  await js("await app.conn.connect(true)");
+  await online();
+  await until("没送到的那句回到输入框", () =>
+    js('return document.querySelector(".composer textarea").value === "再加一件"'),
+  );
+  assert.deepEqual(heard, ["跑一件长的事", "停 t1", "再加一件"]);
+});
+
 test("不要自动继续：只取消那一轮，服务器答复了才写已取消", async () => {
   const { s, c, start } = await scene("resume");
   s.welcome = { stops: true };

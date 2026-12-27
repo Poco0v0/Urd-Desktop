@@ -83,6 +83,7 @@ import {
   opensWith,
   onLanded,
   onRefused,
+  refusalOf,
   rememberReturnNote,
   restoreUnacked,
   sendAcked,
@@ -259,7 +260,8 @@ export const useC2 = create<C2State>((set, get, api) => {
     agentName(get().sessions.find((c) => c.id === session)?.agent || "claude");
   const stops = createStops({
     account: () => get().prefs.active,
-    note: (session, text, tone) => get().localNoteFor(session, text, tone),
+    note: (session, text, tone, keep) =>
+      get().localNoteFor(session, text, tone, undefined, keep && get().status !== "online"),
     mark(session, turn, state) {
       if (tl?.session === session) {
         flushStream();
@@ -352,8 +354,8 @@ export const useC2 = create<C2State>((set, get, api) => {
     clearSendEcho(u);
     const images: { media_type: string; data: string }[] = u.msg.images || [];
     const line = returnLine(u, why);
-    if (u.from === "split" && s.splitSession === session && splitTl) {
-      noteSplitReturn(u, line);
+    if (u.from === "split") {
+      noteReturn(u, line);
       return;
     }
     if (u.from === "main" && session === s.current && (u.typed || images.length)) {
@@ -391,27 +393,40 @@ export const useC2 = create<C2State>((set, get, api) => {
       });
       return;
     }
-    if (!session && s.current) {
-      s.localNote(`新对话：${line}`, "err");
-      return;
+    if (!session && s.current) s.localNote(`新对话：${line}`, "err");
+    noteReturn(u, line);
+  };
+  /** 没发成的那条写成提示。这句里可能有唯一的原文：记在发件箱里，重画、切走都还在，在那里发成下一条才收起 */
+  const noteReturn = (u: Waiting, line: string) => {
+    const s = get(),
+      session = whereOf(u);
+    rememberReturnNote(sendScope(u.account, session), line);
+    if (!session) return; // 首页和收件箱自己会显示
+    if (session === s.current && tl) {
+      flushStream();
+      tl.note(line, "err");
+      sync();
     }
-    s.localNoteFor(session, line, "err");
+    if (session === s.splitSession && splitTl) {
+      flushSplitStream();
+      if (u.from === "split") removeSplitEcho(u.typed);
+      splitTl.note(line, "err");
+      syncSplit();
+    }
   };
-  /** 没发成的那条写进分屏：先把攒着的字画上，从分屏发的再撤掉它的回显气泡 */
-  const noteSplitReturn = (u: Waiting, line: string) => {
-    if (!splitTl) return;
-    flushSplitStream();
-    if (u.from === "split") removeSplitEcho(u.typed);
-    splitTl.note(line, "err");
-    syncSplit();
-  };
-  const showReturnNotes = (timeline: Timeline, account: string) => {
+  /** 刚从记录画出来的时间线，补上只有这边知道的：取消办到哪了、没发成的原文 */
+  const showLocalNotes = (timeline: Timeline, account: string) => {
+    stops.restore(timeline);
     for (const line of useOutbox.getState().returnNotes[sendScope(account, timeline.session)] || [])
       timeline.note(line, "err");
   };
   const sweepExpired = watchUnacked(
     () => get().prefs.active,
-    (u) => {
+    (u, stopped) => {
+      if (stopped) {
+        giveBack(u, serverText(stopped));
+        return;
+      }
       if (u.background) {
         u.onRefused?.(u.held ? "未能连接服务器" : "未收到服务器确认，不确定是否送达");
         return;
@@ -444,13 +459,7 @@ export const useC2 = create<C2State>((set, get, api) => {
       const line = canRestore
         ? `${why}，消息已放回输入框，${retry}。`
         : `${why}${images.length ? "（图片要重新添加）" : ""}，${retry}：\n${u.typed}`;
-      rememberReturnNote(scope, line);
-      if (session && s.current === session && tl) {
-        flushStream();
-        tl.note(line, "err");
-        sync();
-      }
-      if (session && s.splitSession === session && splitTl) noteSplitReturn(u, line);
+      noteReturn(u, line);
     },
   );
   api.subscribe((s, prev) => {
@@ -657,7 +666,7 @@ export const useC2 = create<C2State>((set, get, api) => {
     appendActivity({
       ...a,
       at: Number(a.at) || Date.now(),
-      conv: a.session || a.conv || undefined,
+      conv: a.of || a.session || a.conv || undefined,
     });
   });
   const chatExports = createExports(set, get, isLocal, account, (event) => onChat(event));
@@ -783,12 +792,9 @@ export const useC2 = create<C2State>((set, get, api) => {
     if (isWriting(v))
       set((st) => ({ sessions: st.sessions.map((c) => (c.id === v.session ? { ...c, running: true } : c)) }));
     const page = { events: v.events || [], more: !!v.more };
-    if (v.session === s.splitSession && splitTl && (!v.before || v.before === splitOldestId)) {
+    if (v.session === s.splitSession && splitTl && (!v.before || v.before === splitOldestId))
       showSplitPage(splitTl, v, page);
-      if (v.session !== s.current) return;
-    }
-    if (v.session !== s.current || !tl || (v.before && v.before !== oldestId)) return;
-    showMainPage(tl, v, page);
+    if (v.session === s.current && tl && (!v.before || v.before === oldestId)) showMainPage(tl, v, page);
   };
 
   /** 半截回答接在记录后面，之后推来的字续着写 */
@@ -811,7 +817,7 @@ export const useC2 = create<C2State>((set, get, api) => {
       target.loadPage(evs, false, running, page.more);
       if (splitOlder?.events.length) target.loadPage(splitOlder.events, true, running, splitOlder.more);
       showSoFar(target, v.so_far);
-      showReturnNotes(target, s.prefs.active);
+      showLocalNotes(target, s.prefs.active);
       if (!running) target.expireCards();
       for (const e of evs) if (e.kind === "user") removeSplitEcho(e.text, e.at);
     }
@@ -860,7 +866,7 @@ export const useC2 = create<C2State>((set, get, api) => {
       target.loadPage(evs, !!v.before, running, page.more);
       if (retained?.events.length) target.loadPage(retained.events, true, running, retained.more);
       showSoFar(target, v.so_far);
-      if (!v.before) showReturnNotes(target, owner);
+      if (!v.before) showLocalNotes(target, owner);
     }
     if (v.before) {
       if (latestHistory) rememberOlder(v.session, owner, latestHistory, page);
@@ -896,10 +902,13 @@ export const useC2 = create<C2State>((set, get, api) => {
       return;
     }
     if (kind === "error" && !v.session && s.acctAsk === "busy") set({ acctAsk: "" });
-    if (consumeServiceReply(kind, v.text, (u) => giveBack(u, u.background ? "服务器没有收下这条消息" : ""))) return;
+    if (consumeServiceReply(v, (u) => giveBack(u, "服务器没有收下这条消息"))) return;
     if (v.session) onHandoffEvent(v.session, kind, String(v.text ?? ""));
     if (kind === "user") onLanded(s.prefs.active, v.session!, String(v.text ?? ""));
-    if (kind === "status" && v.text === "idle") onIdle(s.prefs.active, v.session!);
+    if (kind === "status" && v.text === "idle") {
+      onIdle(s.prefs.active, v.session!);
+      stops.onIdle(v.session!);
+    }
     if (kind === "error" && chatExports.consumeError(v.session!, v.text as string)) return;
     if (kind === "created") {
       onNewSession(v as CreatedEvent);
@@ -1152,14 +1161,19 @@ export const useC2 = create<C2State>((set, get, api) => {
     }
   };
 
+  /** 服务器不办新开的那条：后台任务的、按编号点过名在等原因的先认，不归设置页 */
+  const onNewRefused = (text: string) => {
+    const back = onRefused(get().prefs.active, "", text, !refusalOf(""));
+    if (!back) return false;
+    if (!back.background) set({ error: serverText(withoutOriginal(text)) });
+    giveBack(back, back.background ? serverText(text) : "");
+    return true;
+  };
+
   /** 不属于哪个对话的出错：其他助手登录、设置页、服务器拒收新对话 */
   const onAccountError = (text: string) => {
     const s = get();
-    const background = onRefused(s.prefs.active, "", text, true);
-    if (background) {
-      giveBack(background, serverText(text));
-      return;
-    }
+    if (onNewRefused(text)) return;
     if (deskCreations.length && isRefusal(text)) {
       // 拒收不带消息 id 或标题，按发送顺序取最早一条，不能让后台跳过前台认领错误。
       const desk = deskCreations.shift();
@@ -1480,7 +1494,7 @@ export const useC2 = create<C2State>((set, get, api) => {
         oldestId = retained?.events[0]?.id ?? memHit.events[0]?.id;
         cacheShown = { session: id, events: memHit.events };
       }
-      showReturnNotes(tl, accountId);
+      showLocalNotes(tl, accountId);
       const queued = pendingSessionNotes.get(id);
       if (queued?.length) {
         for (const n of queued) tl.note(n.text, n.tone, n.handoff);
@@ -1527,7 +1541,7 @@ export const useC2 = create<C2State>((set, get, api) => {
         const stillRunning = !!get().sessions.find((c) => c.id === id)?.running;
         latestHistory = page;
         tl.loadPage(page.events, false, stillRunning, page.more);
-        showReturnNotes(tl, accountId);
+        showLocalNotes(tl, accountId);
         if (!stillRunning) tl.expireCards();
         if (page.events.length) oldestId = page.events[0].id;
         cacheShown = { session: id, events: page.events };
@@ -1733,7 +1747,7 @@ export const useC2 = create<C2State>((set, get, api) => {
           if (previousSnap === undefined) turnSnapshots.delete(snapshotSession);
           else turnSnapshots.set(snapshotSession, previousSnap);
         }
-        get().localNoteFor(cur, `没有发出：${e instanceof Error ? e.message : String(e)}`, "err");
+        get().localNoteFor(cur, `没有发出：${serverText(e instanceof Error ? e.message : String(e))}`, "err");
         throw e;
       }
     },
@@ -1927,7 +1941,7 @@ export const useC2 = create<C2State>((set, get, api) => {
       resetSplitStream();
       clearHistoryRequest(splitTl);
       splitTl = new Timeline(id);
-      showReturnNotes(splitTl, st.prefs.active);
+      showLocalNotes(splitTl, st.prefs.active);
       splitOldestId = undefined;
       splitHead = null;
       splitOlder = undefined;
@@ -2026,7 +2040,7 @@ export const useC2 = create<C2State>((set, get, api) => {
         sync();
       } else set({ error: text });
     },
-    localNoteFor(session, text, tone, handoff) {
+    localNoteFor(session, text, tone, handoff, keep) {
       if (!session) {
         // 新对话（尚无 session id）发起的提示：仅当前仍停在新对话时展示，绝不串投到已打开的其他会话
         if (get().current === null) set({ error: text });
@@ -2034,13 +2048,13 @@ export const useC2 = create<C2State>((set, get, api) => {
       }
       if (tl && tl.session === session && get().current === session) {
         flushStream();
-        tl.note(text, tone, handoff);
+        tl.note(text, tone, handoff, undefined, keep);
         sync();
         return;
       }
       if (splitTl && get().splitSession === session) {
         flushSplitStream();
-        splitTl.note(text, tone, handoff);
+        splitTl.note(text, tone, handoff, undefined, keep);
         syncSplit();
         return;
       }

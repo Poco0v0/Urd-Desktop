@@ -215,6 +215,51 @@ fn a_refused_send_is_not_handed_back_after_a_reload() {
     );
 }
 
+#[test]
+fn a_stop_the_server_never_heard_of_is_told_by_the_next_connection() {
+    let stop = |turn: Option<&str>, ids: &[&str]| c2ly_core::Stopped {
+        turn: turn.map(Into::into),
+        ids: ids.iter().map(|id| id.to_string()).collect(),
+    };
+    let told = |events: &mut Events| json!(events.overdue(Instant::now()));
+    let connect = |events: &mut Events, profile: &str| {
+        events.reset();
+        events.profile = profile.into();
+    };
+    let answer = |events: &mut Events, turn: Value| {
+        let (name, value) = classify_report_line(format!(
+            "chat:{}",
+            json!({"t": "stopped", "session": "s", "turn": turn})
+        ));
+        events.settle(&name, &value);
+    };
+    let mut events = Events::default();
+    connect(&mut events, "a");
+    events.owe("s".into(), stop(Some("t1"), &["m1"]));
+    events.owe("s".into(), stop(None, &["m2"]));
+    assert_eq!(told(&mut events), json!([]), "the core tells its own");
+
+    connect(&mut events, "b");
+    assert_eq!(told(&mut events), json!([]), "another account's server");
+
+    connect(&mut events, "a");
+    let first = json!({"t": "chat_stop", "session": "s", "turn": "t1", "ids": ["m1"]});
+    let second = json!({"t": "chat_stop", "session": "s", "ids": ["m2"]});
+    assert_eq!(told(&mut events), json!([first, second]));
+    // The line broke before the answer: said again over the next one.
+    answer(&mut events, Value::Null);
+    assert_eq!(told(&mut events), json!([first]));
+    answer(&mut events, json!("t1"));
+    assert_eq!(told(&mut events), json!([]));
+
+    events.owe("s".into(), stop(Some("t2"), &[]));
+    connect(&mut events, "a");
+    assert!(
+        events.overdue(Instant::now() + OWED).is_empty(),
+        "too long ago"
+    );
+}
+
 #[tokio::test]
 async fn pinned_login_consent_messages_and_reconnect() {
     if run_in_child("pinned_login_consent_messages_and_reconnect") {

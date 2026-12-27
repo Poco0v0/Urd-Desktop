@@ -379,3 +379,16 @@ test("切深色后回答正文用当前主题的前景色，不继承容器留�
     else root.dataset.palette = palette;
   }
 });
+
+test("断线时改完、重连才补报的编辑：算在它自己的对话里，不算给正在跑的那个", async () => {
+  await list(session("a"), session("b", true));
+  await show(<Chat />);
+  await history("a", first);
+  const late = { tool: "fs_edit", path: "a.ts", old: "旧", new: "新", root: folder, ok: true };
+  await push("c2ly-activity", { ...late, id: 7, at: (at + 2) * 1000, of: "a" });
+  await expect.element(summary).toBeVisible();
+  open("b");
+  await history("b", first);
+  await expect.element(page.getByText("整理好了。")).toBeVisible();
+  await expect.element(summary).not.toBeInTheDocument();
+});

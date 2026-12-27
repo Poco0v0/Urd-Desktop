@@ -33,6 +33,8 @@ export interface Waiting extends Unacked {
   sending?: boolean;
   /** 服务器确认收到了，那条消息还没出现 */
   accepted?: boolean;
+  /** 新对话：服务器说它建成了哪个（created 之前的第二次 accepted） */
+  born?: string;
   /** 等久了，显示出来 */
   shown?: boolean;
 }
@@ -179,7 +181,8 @@ export function restoreUnacked(entries: Unacked[]) {
     list: entries.map((e) => ({ ...e, id: e.msg.id, shown: true, held: e.sent === false })).sort((a, b) => a.at - b.at),
   });
 }
-export const onAccepted = (id: string) => patch(id, { accepted: true });
+export const onAccepted = (id: string, session?: string) =>
+  patch(id, { accepted: true, ...(session ? { born: session } : {}) });
 
 // 从发件箱收起的最后几条：停止时排着队的消息，常常是这一轮先闲下来，服务器才说它没发出去
 const SETTLED_MAX = 10;
@@ -301,8 +304,11 @@ export const isRefusal = (text: string) => REFUSED.test(text);
 // 也占一个位置，那句原因不能再拿去认领这边正在等的。
 const REASON_WAIT_MS = 1000;
 let refusals: { u?: Waiting; timer: number; end: () => void }[] = [];
+/** 这条连接上的服务器会按编号说不收：没点名的报错就不是说带编号的消息了，原因可能来得比 REASON_WAIT_MS 晚 */
+let numbered = false;
 /** 服务器按编号说不收这条，之后不再自动发。一直没说原因就直接交给 giveUp 还给人 */
 export function onRefusedId(id: string, giveUp: (u: Waiting) => void) {
+  numbered = true;
   const waiting = find(id);
   const u = waiting ? drop(waiting) : settled.get(id);
   settled.delete(id);
@@ -315,11 +321,13 @@ export function onRefusedId(id: string, giveUp: (u: Waiting) => void) {
   refusals.push(entry);
 }
 /** 断线了：原因不会再来，重连后的第一句报错说的是别的事 */
-export const refusalsCut = () => refusals.slice().forEach((x) => x.end());
-/** 这句原因说的是刚按编号拒掉的哪一条；undefined 是没有在等原因的 */
-function refusalOf(session: string) {
-  return refusals.find(({ u }) => !u || !session || !whereOf(u) || whereOf(u) === session);
+export function refusalsCut() {
+  numbered = false;
+  refusals.slice().forEach((x) => x.end());
 }
+/** 这句原因说的是刚按编号拒掉的哪一条；undefined 是没有在等原因的 */
+export const refusalOf = (session: string) =>
+  refusals.find(({ u }) => !u || !session || (whereOf(u) ?? u.born) === session);
 
 /** 服务器不办这条：返回它，把字还给人。后台任务先于设置页认领自己的错误。 */
 export function onRefused(account: string, session: string, text: string, backgroundOnly = false): Waiting | undefined {
@@ -332,7 +340,10 @@ export function onRefused(account: string, session: string, text: string, backgr
   }
   if (!isRefusal(text)) return;
   const u = all().find(
-    (x) => x.account === account && (x.accepted || x.rewind) && (session ? whereOf(x) === session : startsNew(x)),
+    (x) =>
+      x.account === account &&
+      (x.rewind || (x.accepted && !numbered)) &&
+      (session ? whereOf(x) === session : startsNew(x)),
   );
   if (backgroundOnly && !u?.background) return;
   return u && drop(u);
@@ -351,6 +362,9 @@ export const lostRewinds = (account: string): Waiting[] =>
     .filter((u) => u.account === account && u.rewind)
     .map(drop);
 
+/** 断着时停掉了：核心不肯再发，服务器那边也不会有它（kept.rs 的 leaves） */
+const STOPPED = "this message was stopped";
+let returned: (u: Waiting, why?: string) => void = () => {};
 function resend(u: Waiting) {
   const { id, msg, typed, at, account, from } = u;
   const cursor = u.held ? sendCursor(account, msg.session, msg.text, u.after) : { after: u.after, skip: u.skip };
@@ -365,7 +379,12 @@ function resend(u: Waiting) {
       patch(id, { sending: false, held: queued === false && u.held, sent: queued || u.sent });
       if (queued !== false) onSent(u);
     },
-    () => {
+    (e) => {
+      if (String(e?.message || e) === STOPPED && find(id)) {
+        forget(id);
+        returned(drop(u), STOPPED);
+        return;
+      }
       // IPC 报错不一定代表没入队；不能再把这条当作从未发过。
       patch(id, { sending: false });
       watch(u);
@@ -384,7 +403,8 @@ export function resendUnacked(account: string, refreshing: ReadonlySet<string> =
   // ChatRecord.id is a transcript cursor. Only accepted carries the send ID.
   pending.forEach(resend);
 }
-export function watchUnacked(activeAccount: () => string, giveUp: (u: Waiting) => void) {
+export function watchUnacked(activeAccount: () => string, giveUp: (u: Waiting, why?: string) => void) {
+  returned = giveUp;
   const sweep = () => {
     const account = activeAccount();
     for (const u of all()) {

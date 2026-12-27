@@ -151,3 +151,115 @@ test("分屏里的那句也一样：取消的是分屏那个对话的那一轮",
   await chat({ t: "stopped", session: "b", turn: "t9" });
   await expect.element(canceled).toBeVisible();
 });
+
+const inAnHour = () => String(Math.floor(Date.now() / 1000) + 3600);
+/** 服务器上存着的：额度用完，一小时后接着做 */
+const waiting = (at: string) =>
+  [
+    { id: 1, at: 1, kind: "user", text: "做一件长的事" },
+    { id: 2, at: 2, kind: "resume_turn", text: "t7" },
+    { id: 3, at: 2, kind: "resume_at", text: at },
+  ] as ChatEvent[];
+
+test("取消时断了线：重连重画后提示还在，能再按；取消成了，再重画也还是已取消", async () => {
+  const at = inAnHour();
+  useC2.getState().open("a");
+  await history("a", waiting(at));
+  await show(<Chat />);
+  await userEvent.click(cancel);
+  await expect.element(cancel).toBeDisabled();
+  await push("c2ly-status", "offline");
+  await push("c2ly-status", "online");
+  await history("a", waiting(at));
+  await expect.element(page.getByText(UNSURE)).toBeVisible();
+  await expect.element(cancel).toBeEnabled();
+  await userEvent.click(cancel);
+  await expect.poll(() => got("chat_stop")).toHaveLength(2);
+  await history("a", waiting(at)); // 等答复时重画：还是等着，不能连按
+  await expect.element(cancel).toBeDisabled();
+  await chat({ t: "stopped", session: "a", turn: "t7" });
+  await expect.element(canceled).toBeVisible();
+  await push("c2ly-status", "offline");
+  await push("c2ly-status", "online");
+  await history("a", waiting(at));
+  await expect.element(canceled).toBeVisible();
+  await expect.element(cancel).not.toBeInTheDocument();
+  useC2.getState().open("b");
+  await history("b", page1);
+  useC2.getState().open("a");
+  await expect.element(canceled).toBeVisible();
+});
+
+test("时间过了的、后面又说过话的：重画出来没有按钮", async () => {
+  const past = String(Math.floor(Date.now() / 1000) - 60);
+  useC2.getState().open("a");
+  await history("a", waiting(past));
+  await show(<Chat />);
+  await expect.element(page.getByText("做一件长的事")).toBeVisible();
+  await expect.element(cancel).not.toBeInTheDocument();
+  await history("a", [...waiting(inAnHour()), { id: 4, at: 3, kind: "user", text: "换件事做" }]);
+  await expect.poll(() => document.querySelectorAll(".m.user .bubble")).toHaveLength(2);
+  await expect.element(cancel).not.toBeInTheDocument();
+});
+
+test("说了会自动继续以后又发了新消息：旧的按钮收起，不会停掉新的这一轮", async () => {
+  await openChat();
+  await limited("a");
+  await expect.element(cancel).toBeVisible();
+  await event("a", "user", "换件事做");
+  await expect.element(page.getByText("换件事做")).toBeVisible();
+  await expect.element(cancel).not.toBeInTheDocument();
+});
+
+test("停止刚发出去、不知道停的是哪一轮就断线：说明可能没送到，重画后还看得到", async () => {
+  fake.on.stop_here = () => ({ told: true, known: false });
+  await openChat();
+  useC2.getState().stop();
+  await push("c2ly-status", "offline");
+  await expect.element(page.getByText(UNSURE)).toBeVisible();
+  await push("c2ly-status", "online");
+  await history("a", page1);
+  await expect.element(page.getByText(UNSURE)).toBeVisible();
+});
+
+test("停止已经见效再断线：不多说话", async () => {
+  fake.on.stop_here = () => ({ told: true, known: false });
+  await openChat();
+  useC2.getState().stop();
+  await event("a", "status", "idle");
+  await push("c2ly-status", "offline");
+  await push("c2ly-status", "online");
+  await history("a", page1);
+  await expect.element(page.getByText(UNSURE)).not.toBeInTheDocument();
+});
+
+test("取消没发出去：写明原因，按钮还能按", async () => {
+  await openChat();
+  await limited("a", "t7");
+  fake.on.control = () => {
+    throw "this server cannot be told which turn to stop";
+  };
+  await userEvent.click(cancel);
+  await expect.element(page.getByText("没能取消：这台服务器还不能只停某一轮。")).toBeVisible();
+  await expect.element(cancel).toBeEnabled();
+});
+
+test("断着网停分屏：停的是分屏那个对话，说明写在分屏里", async () => {
+  const stopped: unknown[] = [];
+  fake.on.stop_here = ({ session }) => {
+    stopped.push(session);
+    return { told: false, known: false };
+  };
+  useC2.getState().open("a");
+  await history("a", page1);
+  useC2.getState().openSplit("b");
+  await history("b", page1);
+  await show(<SplitPane />);
+  await push("c2ly-status", "offline");
+  useC2.getState().stopSplit();
+  await expect.element(page.getByText(ONLY_HERE)).toBeVisible();
+  expect(stopped).toEqual(["b"]);
+  await push("c2ly-status", "online");
+  await history("b", page1);
+  await expect.element(page.getByText(ONLY_HERE)).toBeVisible();
+});

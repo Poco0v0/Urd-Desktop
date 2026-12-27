@@ -28,11 +28,15 @@ pub(crate) fn chat_send(
 }
 
 #[tauri::command]
-pub(crate) fn stop_here(session: String) -> Value {
+pub(crate) fn stop_here(state: tauri::State<super::super::Core>, session: String) -> Value {
     // The computer's part ends now, line or no line. The server is told now, or by the core once
     // it is reached again: `known` says it knows which turn that was.
     let (what, told) = c2ly_core::stop_now(&session, false);
-    json!({ "told": told, "known": what.is_some() })
+    let known = what.is_some();
+    if let Some(what) = what {
+        state.events.lock().unwrap().owe(session, what);
+    }
+    json!({ "told": told, "known": known })
 }
 
 #[tauri::command]

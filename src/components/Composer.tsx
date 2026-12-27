@@ -20,6 +20,7 @@ import {
   useUploads,
   type Upload,
 } from "../cloud/upload";
+import { rememberReturnNote } from "../cloud/send";
 import { FILES_MARK, sz } from "../cloud/steps";
 import { crawl, customCommands, expandCustom, matchFiles } from "../cli";
 import { CheckIcon, CloseIcon, EnterIcon, FileIcon, TargetIcon } from "./icons";
@@ -561,12 +562,11 @@ export function Composer({ home }: { home?: boolean }) {
         put(ins);
         if (images?.length) setImgs(images.map(asDraftImg));
       }
-      if (busy)
-        localNote(
-          `${lost || "有一条消息没有发出"}${images?.length ? "（图片要重新添加）" : ""}，请再发一次：\n${ins}`,
-          "err",
-        );
-      else if (lost) localNote(`${lost}，文字已放回输入框，请再发一次。`, "err");
+      if (busy) {
+        const line = `${lost || "有一条消息没有发出"}${images?.length ? "（图片要重新添加）" : ""}，请再发一次：\n${ins}`;
+        rememberReturnNote(draftScope, line); // 这句里是唯一的原文，重画了也要还在；首页自己会显示
+        if (s.current) localNote(line, "err");
+      } else if (lost) localNote(`${lost}，文字已放回输入框，请再发一次。`, "err");
       return;
     }
     if (images?.length) setImgs((a) => [...a, ...images.map(asDraftImg)].slice(0, IMAGE_LIMIT));

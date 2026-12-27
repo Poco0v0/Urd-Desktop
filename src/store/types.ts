@@ -431,8 +431,8 @@ export interface C2State {
   insertDraft(text: string, opts?: { replace?: boolean; select?: [number, number]; note?: string }): void;
   /** 只在新界面里显示的一行提示（不发给 Claude）。 */
   localNote(text: string, tone?: "err" | "warn"): void;
-  /** 按指定会话投递本地提示：若用户已切走则暂存，回到该会话再显示，绝不串会话。 */
-  localNoteFor(session: string | null, text: string, tone?: "err" | "warn", handoff?: boolean): void;
+  /** 按指定会话投递本地提示：若用户已切走则暂存，回到该会话再显示，绝不串会话。keep：重连重画后再留一次。 */
+  localNoteFor(session: string | null, text: string, tone?: "err" | "warn", handoff?: boolean, keep?: boolean): void;
 }
 
 export type SetC2 = StoreApi<C2State>["setState"];

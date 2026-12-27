@@ -91,8 +91,12 @@ test("思考和回答都写了一半：各归各的，不混进正文", async ()
   state().open(id);
   await live(id, asked, { thinking: "想好了", text: "床前" });
   await event(id, "delta", "明月光");
+  // 没存下的才在半截回答里：这段思考的定稿在正文之后才来，补在原来那一步上
+  await event(id, "thinking", "想好了。");
+  await event(id, "text", "床前明月光");
+  await event(id, "thinking_delta", "再想想");
   await event(id, "stats", "{}");
-  expect(thoughts()).toEqual(["想好了"]);
+  expect(thoughts()).toEqual(["想好了。", "再想想"]);
   expect(answers()).toEqual(["床前明月光"]);
 });
 

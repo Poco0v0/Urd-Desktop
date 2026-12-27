@@ -77,10 +77,20 @@ test("钥匙串点了「拒绝」：提示收起，写明没读到，能再连",
   await disconnect();
   fake.on.core_prepare = () => new Promise<void>((_, bad) => (refuse = bad));
   await show(<CoreBar />);
-  const done = connect(true);
-  await vi.waitFor(() => expect(refuse).not.toBeNull());
+  const why = page.getByText(/钥匙串窗口里点「始终允许」/);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  let done: Promise<unknown>;
+  try {
+    done = connect(true);
+    await vi.waitFor(() => expect(refuse).not.toBeNull());
+    await vi.runOnlyPendingTimersAsync();
+  } finally {
+    vi.useRealTimers();
+  }
+  await expect.element(why).toBeVisible();
   refuse!("没有获得读取设备身份的权限");
   await done;
   await expect.element(page.getByText("没有获得读取设备身份的权限")).toBeVisible();
+  await expect.element(why).not.toBeInTheDocument();
   await expect.element(page.getByRole("button", { name: "连接", exact: true })).toBeEnabled();
 });

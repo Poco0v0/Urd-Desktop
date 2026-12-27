@@ -2,7 +2,7 @@ import { isChangeRecord, loadAllActivity, putActivity, trimRecords, type Activit
 import { folderOf } from "./selectors";
 import type { SetC2, GetC2 } from "./types";
 
-// 核心发的编辑记录不带对话号（设备请求里就没有）。服务器的 tool_call 事件带对话号和路径，记下来，
+// 0.1.68 起的编辑记录自己说是哪个对话的（of），老服务器的不带。服务器的 tool_call 事件带对话号和路径，记下来，
 // 编辑记录到时按「同一工具、同一路径、先到先配」认出是谁改的：服务器一次只发一个设备请求。
 const EDIT_CALL = /^(?:[\w-]+__)*(fs_edit|fs_write)\(/;
 const PATH_ARG = /"path"\s*:\s*"((?:[^"\\]|\\.)*)"/;
@@ -60,7 +60,7 @@ export function bindActivity(set: SetC2, get: GetC2) {
     const s = get();
     const running = s.sessions.filter((c) => c.running);
     const called = isChangeRecord(raw as ActivityRecord)
-      ? takeCall(raw.tool, raw.path, new Set(running.map((c) => c.id)))
+      ? takeCall(raw.tool, raw.path, new Set(raw.conv ? [raw.conv] : running.map((c) => c.id)))
       : undefined;
     const rec: ActivityRecord = {
       ...raw,

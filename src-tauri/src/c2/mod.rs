@@ -17,6 +17,7 @@ use std::{
     collections::BTreeMap,
     path::PathBuf,
     sync::{atomic::Ordering, Arc, Mutex},
+    time::{Duration, Instant},
 };
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tokio::sync::{mpsc, oneshot, Mutex as AsyncMutex, Notify};
@@ -62,6 +63,17 @@ struct Event {
     name: String,
     payload: Value,
 }
+/// 停下了、服务器还没说知道的一轮。官方核心只在自己这一次连接里补说（kept.rs 的 owed），
+/// 切账号、断开再连都会换一个，之前停的就忘了，没送到的消息还会重发：由这里替它说。
+struct Owed {
+    generation: u64,
+    profile: String,
+    session: String,
+    what: c2ly_core::Stopped,
+    at: Instant,
+}
+/// 照官方补说到多久以前的（kept.rs 的 HALTED）
+const OWED: Duration = Duration::from_secs(600);
 #[derive(Default)]
 struct Events {
     outbox: BTreeMap<String, Value>,
@@ -72,6 +84,9 @@ struct Events {
     /// 弹出每条鼠标键盘确认时，Urd 后面是哪个窗口
     fronts: BTreeMap<u64, Front>,
     questions_open: bool,
+    /// 连着的是哪个账号的身份
+    profile: String,
+    owed: Vec<Owed>,
 }
 impl Events {
     fn event(&mut self, name: &str, payload: Value) -> Event {
@@ -126,11 +141,44 @@ impl Events {
 
     /// 服务器收下了，或说了不收：窗口重新加载后都不再重发。
     fn settle(&mut self, name: &str, value: &Value) {
-        if name == "c2ly-chat" && (value["kind"] == "accepted" || value["kind"] == "refused") {
+        if name != "c2ly-chat" {
+            return;
+        }
+        if value["kind"] == "accepted" || value["kind"] == "refused" {
             if let Some(id) = value["text"].as_str() {
                 self.outbox.remove(id);
             }
         }
+        if value["t"] == "stopped" {
+            self.owed.retain(|o| {
+                value["session"] != o.session.as_str()
+                    || value["turn"].as_str() != o.what.turn.as_deref()
+            });
+        }
+    }
+
+    fn owe(&mut self, session: String, what: c2ly_core::Stopped) {
+        self.owed.push(Owed {
+            generation: self.generation,
+            profile: self.profile.clone(),
+            session,
+            what,
+            at: Instant::now(),
+        });
+    }
+
+    /// 之前的连接欠着这个账号没说的停止。这一次连接自己的由官方核心说。
+    fn overdue(&mut self, now: Instant) -> Vec<c2ly_protocol::ClientMsg> {
+        self.owed.retain(|o| now.duration_since(o.at) < OWED);
+        self.owed
+            .iter()
+            .filter(|o| o.generation != self.generation && o.profile == self.profile)
+            .map(|o| c2ly_protocol::ClientMsg::ChatStop {
+                session: o.session.clone(),
+                turn: o.what.turn.clone(),
+                ids: o.what.ids.clone(),
+            })
+            .collect()
     }
 
     fn close_questions(&mut self) {
@@ -248,6 +296,12 @@ fn report(app: &AppHandle, generation: u64, line: String) {
     }
     let (name, value) = classify_report_line(line);
     events.settle(&name, &value);
+    // 赶在页面知道上线、重发没确认的消息之前。老服务器认不得停的是哪一轮，核心会拦下。
+    if name == "c2ly-status" && value == "online" {
+        for stop in events.overdue(Instant::now()) {
+            let _ = c2ly_core::chat::send(stop);
+        }
+    }
     let event = events.event(&name, value);
     if matches!(
         name.as_str(),
@@ -288,6 +342,7 @@ pub async fn start(app: AppHandle, state: State<'_, Core>) -> Result<(), String>
     let generation = {
         let mut e = state.events.lock().unwrap();
         e.reset();
+        e.profile = conn.profile.clone().unwrap_or_default();
         e.generation
     };
     // 上一条连接之后才到的 port_forward（前端异步还没回来时连接就停了）不能带进新连接。

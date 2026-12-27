@@ -45,9 +45,12 @@ export function consumePrivateReply(v: any, note: C2State["localNote"]): boolean
   return false;
 }
 
-export function consumeServiceReply(kind: string, text: unknown, giveBack: (u: Waiting) => void): boolean {
+export function consumeServiceReply(
+  { kind, text, session }: { kind: string; text?: unknown; session?: string },
+  giveBack: (u: Waiting) => void,
+): boolean {
   if (kind === "accepted") {
-    onAccepted(String(text || ""));
+    onAccepted(String(text || ""), session);
     return true;
   }
   if (kind === "refused") {

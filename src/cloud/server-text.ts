@@ -52,6 +52,11 @@ const RULES: Rule[] = [
   ],
   [/^a stop names /, () => "没能停下：要停的消息太多，请再点一次停止。"],
   [/^this server cannot be told which turn to stop$/, () => "这台服务器还不能只停某一轮。"],
+  [/^this message was stopped$/, () => "对话先被停止了"],
+  [
+    /^too many messages wait for an answer of the server; send this again in a moment$/,
+    () => "这个对话里还有太多消息在等服务器回话，请稍后再发一次。",
+  ],
   [
     /^the server is restarting for an update; send this again in a moment$/,
     () => "服务器正在重启更新，请稍后再发一次。",
