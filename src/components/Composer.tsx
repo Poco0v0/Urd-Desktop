@@ -318,6 +318,13 @@ function growToFit(el: HTMLTextAreaElement) {
   frame.style.height = "";
 }
 
+/** 选区的起点、终点和方向，照 setSelectionRange 的参数 */
+type Sel = [start: number, end: number, direction?: "forward" | "backward" | "none"];
+function placeCaret(el: HTMLTextAreaElement, at: number | Sel) {
+  if (Array.isArray(at)) el.setSelectionRange(...at);
+  else el.setSelectionRange(at, at);
+}
+
 export function Composer({ home }: { home?: boolean }) {
   const s = useC2(
     useShallow((s) => {
@@ -462,8 +469,8 @@ export function Composer({ home }: { home?: boolean }) {
   );
   const histAt = useRef(-1);
   const histDraft = useRef("");
-  const histBefore = useRef("");
-  const caret = useRef<number | [number, number] | null>(null); // 下一次渲染后把光标或选区放到这里
+  const histBefore = useRef<{ text: string; at: Sel }>({ text: "", at: [0, 0] }); // 搜历史之前的字和光标
+  const caret = useRef<number | Sel | null>(null); // 下一次渲染后把光标或选区放到这里
   const popSeq = useRef(0);
   const popBlur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const plan = !!s.planBy[s.current || ""];
@@ -485,12 +492,11 @@ export function Composer({ home }: { home?: boolean }) {
   useLayoutEffect(() => {
     const el = ta.current;
     if (el && caret.current != null) {
-      if (Array.isArray(caret.current)) el.setSelectionRange(caret.current[0], caret.current[1]);
-      else el.selectionStart = el.selectionEnd = caret.current;
+      placeCaret(el, caret.current);
       caret.current = null;
     }
     drawn.current?.queue();
-  }, [text, s.current]);
+  }, [text, s.current, bang]); // bang：! 开头时贴图会换回普通字体，字没变光标也要重画
   // 画出来的光标（换位置时滑过去）
   const drawn = useRef<ReturnType<typeof attachCaret> | null>(null);
   useEffect(() => {
@@ -612,8 +618,13 @@ export function Composer({ home }: { home?: boolean }) {
     return () => removeEventListener("dragleave", leaveWindow);
   }, []);
 
-  const put = (v: string, at: number | [number, number] = v.length) => {
-    caret.current = at;
+  const put = (v: string, at: number | Sel = v.length) => {
+    const el = ta.current;
+    if (el?.value === v) {
+      // 字没变就不会重画，当场放好。留着的话要到下一次打字才生效，光标会突然跳走
+      placeCaret(el, at);
+      drawn.current?.queue();
+    } else caret.current = at;
     setText(v);
   };
   /** 收掉「从这里重来」带回来的提问和卡片，框里换成 text */
@@ -952,7 +963,8 @@ export function Composer({ home }: { home?: boolean }) {
     if (!p) return;
     const it = p.items[i];
     if (p.kind === "hist") {
-      put(it ? it.v! : histBefore.current);
+      if (it) put(it.v!);
+      else put(histBefore.current.text, histBefore.current.at);
       return;
     }
     if (!it || it.v == null) return;
@@ -1351,7 +1363,7 @@ export function Composer({ home }: { home?: boolean }) {
       e.preventDefault();
       if (pop?.kind === "hist") setPop({ ...pop, idx: (pop.idx + 1) % Math.max(1, pop.items.length) });
       else {
-        histBefore.current = text;
+        histBefore.current = { text, at: [el.selectionStart, el.selectionEnd, el.selectionDirection] };
         openHist(text);
       }
       return;
@@ -1371,7 +1383,7 @@ export function Composer({ home }: { home?: boolean }) {
       }
       if (e.key === "Escape") {
         e.preventDefault();
-        if (pop.kind === "hist") put(histBefore.current);
+        if (pop.kind === "hist") put(histBefore.current.text, histBefore.current.at);
         setPop(null);
         return;
       }

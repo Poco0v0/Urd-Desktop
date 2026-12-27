@@ -1,6 +1,8 @@
 // 光标滑动（DSH features/caret）：原生光标只有颜色能改、不能过渡，所以把它压成透明，
 // 自己画一根，每次换位置用 80ms 滑过去。位置靠一个隐藏的镜像 div 量（同样字体、宽度、换行规则，
 // 光标前的字 + 一个 span，span 的第一个矩形就是光标所在）。
+// 镜像和输入框放在同一个容器里，宽度由样式撑（.caret-mirror），不用脚本量了再填：clientWidth 是取整的，
+// 差不到 1px 也会让每行多放得下一个字，折几行光标就画偏几个字（Windows 125%、150% 缩放下宽度常带小数）。
 // 量不出来、输入法正在组字、选中了一段：都交还原生光标，宁可不滑也不能没光标。
 import { motionReduced } from "./motion";
 
@@ -34,7 +36,7 @@ const MIRRORED = [
 ];
 
 /**
- * 给一个 textarea 接上画出来的光标。父元素要是定位容器（.input-box 是）。
+ * 给一个 textarea 接上画出来的光标。父元素要是定位容器，textarea 占满它的内容宽（.input-box 是）。
  * queue：程序改了值或光标（不发事件）以后叫一声；dispose：拆掉。
  */
 export function attachCaret(ta: HTMLTextAreaElement) {
@@ -49,24 +51,15 @@ export function attachCaret(ta: HTMLTextAreaElement) {
     composing = false,
     endKeyed = false;
   let cache = { key: "", spot: null as null | { dx: number; dy: number; h: number } };
-  // 复用隐藏镜像 div 与已拷贝样式，避免每次击键都 createElement / appendChild / 25×setProperty / remove
-  let mirror: HTMLDivElement | null = null;
-  let mirrorMark: HTMLSpanElement | null = null;
-  let styleDirty = true;
-  let cachedStyleKey = "";
-  let cachedPadX = 0;
-  let cachedLineH = 0;
-
-  const ensureMirror = () => {
-    if (!mirror) {
-      mirror = document.createElement("div");
-      mirror.style.cssText =
-        "position:fixed;top:-9999px;left:-9999px;visibility:hidden;pointer-events:none;margin:0;border:0;box-sizing:content-box;height:auto;overflow:hidden";
-      mirrorMark = document.createElement("span");
-      document.body.appendChild(mirror);
-    }
-    return mirror;
-  };
+  // 镜像一直留着，样式变了才重写，不用每次击键都重建
+  const frame = document.createElement("div");
+  frame.className = "caret-mirror";
+  frame.setAttribute("aria-hidden", "true");
+  const mirror = frame.appendChild(document.createElement("div"));
+  const mark = document.createElement("span");
+  host.appendChild(frame);
+  const cs = getComputedStyle(ta); // 是活的，每次读都是现在的样式
+  let styleKey = "";
 
   const release = () => {
     ta.classList.remove("caret-drawn");
@@ -74,30 +67,30 @@ export function attachCaret(ta: HTMLTextAreaElement) {
     shown = false;
   };
 
-  const measure = () => {
+  /** 光标在镜像里的位置，单位是输入框的 CSS 像素；scale：屏幕坐标是它的几倍（页面缩放） */
+  const measure = (scale: number) => {
     const at = ta.selectionEnd;
-    const m = ensureMirror();
-    if (styleDirty) {
-      const cs = getComputedStyle(ta);
-      cachedPadX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
-      cachedLineH = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4;
-      const copied = MIRRORED.map((n) => cs.getPropertyValue(n));
-      MIRRORED.forEach((n, i) => m.style.setProperty(n, copied[i]));
-      cachedStyleKey = copied.join("\u0000");
-      styleDirty = false;
+    // 字体会在尺寸不变时换掉（打 ! 变等宽），所以每次都比一遍
+    const styles = MIRRORED.map((n) => cs.getPropertyValue(n));
+    const nextStyle = styles.join("\u0000");
+    if (nextStyle !== styleKey) {
+      MIRRORED.forEach((n, i) => mirror.style.setProperty(n, styles[i]));
+      styleKey = nextStyle;
     }
-    const width = Math.max(0, ta.clientWidth - cachedPadX);
-    const key = `${endKeyed}\u0000${at}\u0000${width}\u0000${ta.value}\u0000${cachedStyleKey}`;
+    // 输入框长到出滚动条时，镜像也留出同样一条。两个宽度都是取整的，差 1 不算
+    const scrolls = ta.offsetWidth - ta.clientWidth > 1;
+    mirror.style.overflowY = scrolls ? "scroll" : "hidden";
+    const width = ta.getBoundingClientRect().width;
+    const key = `${endKeyed}\u0000${at}\u0000${width}\u0000${scrolls}\u0000${ta.value}\u0000${styleKey}`;
     if (cache.key !== key) {
-      m.style.width = width + "px";
-      m.textContent = ta.value.slice(0, at);
-      mirrorMark!.textContent = ta.value.slice(at) || "​";
-      m.appendChild(mirrorMark!);
-      const mr = m.getBoundingClientRect();
-      let r: DOMRect | undefined = mirrorMark!.getClientRects()[0];
+      mirror.textContent = ta.value.slice(0, at);
+      mark.textContent = ta.value.slice(at) || "\u200b";
+      mirror.appendChild(mark);
+      const mr = mirror.getBoundingClientRect();
+      let r: DOMRect | undefined = mark.getClientRects()[0];
       let edge = r?.left;
       // End 键停在软换行处：画在上一行末尾（WebKit 也是这样画）
-      const before = m.firstChild;
+      const before = mirror.firstChild;
       if (endKeyed && r && before instanceof Text && at > 0 && ta.value[at - 1] !== "\n") {
         const p = document.createRange();
         p.setStart(before, at - 1);
@@ -109,9 +102,11 @@ export function attachCaret(ta: HTMLTextAreaElement) {
           edge = last.right;
         }
       }
-      let h = r?.height ?? 0;
-      if (!(h > 0)) h = cachedLineH;
-      cache = { key, spot: r && edge !== undefined ? { dx: edge - mr.left, dy: r.top - mr.top, h } : null };
+      const h = r && r.height > 0 ? r.height / scale : parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4;
+      cache = {
+        key,
+        spot: r && edge !== undefined ? { dx: (edge - mr.left) / scale, dy: (r.top - mr.top) / scale, h } : null,
+      };
     }
     return cache.spot;
   };
@@ -130,19 +125,20 @@ export function attachCaret(ta: HTMLTextAreaElement) {
     }
     if (!ta.classList.contains("caret-drawn")) {
       // 接管前读原生光标颜色；auto 就跟字色
-      const cs = getComputedStyle(ta);
       const c = cs.caretColor === "auto" || cs.caretColor === "rgba(0, 0, 0, 0)" ? cs.color : cs.caretColor;
       bar.style.setProperty("--caret-color", c);
     }
-    const spot = measure();
+    const tr = ta.getBoundingClientRect(),
+      hr = host.getBoundingClientRect();
+    // 除以带小数的宽度。offsetWidth 是取整的，一千行的草稿会累积差出一行
+    const scale = tr.width / parseFloat(cs.width) || 1;
+    const spot = measure(scale);
     if (!spot) {
       release();
       return;
     }
-    const tr = ta.getBoundingClientRect(),
-      hr = host.getBoundingClientRect();
     const top = spot.dy - ta.scrollTop;
-    // 先在输入框的 CSS 坐标内裁剪，再换算到光标容器的坐标。
+    // 滚出输入框的部分不画
     const t = Math.max(top, 0),
       b = Math.min(top + spot.h, ta.clientHeight);
     if (b - t < 1) {
@@ -150,21 +146,16 @@ export function attachCaret(ta: HTMLTextAreaElement) {
       shown = false;
       return;
     }
-    const hostScaleX = hr.width / host.offsetWidth || 1;
-    const hostScaleY = hr.height / host.offsetHeight || 1;
-    const taScaleX = tr.width / ta.offsetWidth || 1;
-    const taScaleY = tr.height / ta.offsetHeight || 1;
-    const left = tr.left + (ta.clientLeft + spot.dx - ta.scrollLeft) * taScaleX;
-    const visibleTop = tr.top + (ta.clientTop + t) * taScaleY;
-    const x = Math.round((left - hr.left) / hostScaleX - host.clientLeft + host.scrollLeft);
-    const y = Math.round((visibleTop - hr.top) / hostScaleY - host.clientTop + host.scrollTop);
-    const height = ((b - t) * taScaleY) / hostScaleY;
+    const left = (tr.left - hr.left) / scale - host.clientLeft + host.scrollLeft + ta.clientLeft;
+    const base = (tr.top - hr.top) / scale - host.clientTop + host.scrollTop + ta.clientTop;
+    const x = Math.round(left + spot.dx - ta.scrollLeft);
+    const y = Math.round(base + t);
     ta.classList.add("caret-drawn");
     const fresh = !shown;
     // 刚出现的那一帧直接到位，不从上次的地方滑过来
     if (fresh) bar.style.transitionProperty = "none";
     bar.style.transform = `translate(${x}px, ${y}px)`;
-    bar.style.height = height + "px";
+    bar.style.height = b - t + "px";
     if (fresh) {
       bar.classList.add("on");
       shown = true;
@@ -199,10 +190,7 @@ export function attachCaret(ta: HTMLTextAreaElement) {
     composing = false;
     queue();
   };
-  const ro = new ResizeObserver(() => {
-    styleDirty = true;
-    queue();
-  });
+  const ro = new ResizeObserver(queue);
   ro.observe(ta);
   ta.addEventListener("focus", queue);
   ta.addEventListener("blur", queue);
@@ -218,7 +206,6 @@ export function attachCaret(ta: HTMLTextAreaElement) {
   document.addEventListener("selectionchange", queue);
   // 主题、动效设置变了：data-* 在根节点上
   const mo = new MutationObserver(() => {
-    styleDirty = true;
     release();
     queue();
   });
@@ -245,9 +232,7 @@ export function attachCaret(ta: HTMLTextAreaElement) {
     document.removeEventListener("selectionchange", queue);
     release();
     bar.remove();
-    mirror?.remove();
-    mirror = null;
-    mirrorMark = null;
+    frame.remove();
   };
   return { queue, dispose };
 }
