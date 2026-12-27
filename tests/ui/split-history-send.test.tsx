@@ -138,7 +138,7 @@ test.each(["关掉分屏", "主区切到别的对话"])(
     try {
       expect(pageUp()).toBe(true);
       expect(state()).toMatchObject({ loading: true, splitLoading: true });
-      expect(older()).toEqual([{ t: "chat_history", session: id, before }]);
+      expect(older()).toEqual([{ t: "chat_history", session: id, before, live: true }]);
       if (keepSplit) state().open("elsewhere");
       else state().closeSplit();
       await vi.advanceTimersByTimeAsync(60_000);

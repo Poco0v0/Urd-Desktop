@@ -581,7 +581,7 @@ html.c2win .top, html.c2win .side-top { -webkit-user-select: none; user-select: 
 .cloud-tag { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; min-height: var(--h-m); padding: 2px 3px 2px 10px; border-radius: var(--r-s); background: var(--card); box-shadow: inset 0 0 0 0.5px var(--border-3); font-size: var(--fs-s); color: var(--ink-2); }
 .cloud-tag-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note-act { margin-left: 10px; color: var(--link); font-size: var(--fs-m); }
-.note-act:hover { text-decoration: underline; }
+.note-act:hover:not(:disabled) { text-decoration: underline; }
 .qact { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; border-bottom: var(--hairline) solid var(--divider); }
 .qact-title { font-size: var(--fs-m); color: var(--ink); overflow-wrap: anywhere; }
 .qact pre { margin: 0; padding: 8px 10px; max-height: 260px; overflow: auto; border-radius: var(--r-s); background: var(--surface); color: var(--ink-2); font: 12.5px/1.5 var(--font-code); white-space: pre-wrap; word-break: break-word; }

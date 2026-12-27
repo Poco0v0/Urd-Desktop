@@ -378,7 +378,7 @@ export function resendUnacked(account: string, refreshing: ReadonlySet<string> =
   if (isCoreMode) {
     for (const session of new Set(pending.map((u) => u.msg.session).filter(Boolean))) {
       if (!refreshing.has(session))
-        void transport.invoke("control", { msg: { t: "chat_history", session } }).catch(() => {});
+        void transport.invoke("control", { msg: { t: "chat_history", session, live: true } }).catch(() => {});
     }
   }
   // ChatRecord.id is a transcript cursor. Only accepted carries the send ID.

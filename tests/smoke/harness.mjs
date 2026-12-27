@@ -488,6 +488,7 @@ export function chats(s, { pageSize = 60 } = {}) {
         on_computer: true,
         ...more,
         events: [],
+        part: {},
       };
       for (const [kind, text] of events)
         v.events.push({
@@ -504,6 +505,12 @@ export function chats(s, { pageSize = 60 } = {}) {
       const text = typeof value === "string" ? value : q(value);
       if (!LIVE.has(kind)) v.events.push({ id: v.events.length + 1, at: now(), kind, text });
       if (kind === "status") v.running = text === "running";
+      // 正在写、还没成为一条记录的那一段
+      if (kind === "delta") v.part.text = (v.part.text ?? "") + text;
+      if (kind === "thinking_delta") v.part.thinking = (v.part.thinking ?? "") + text;
+      if (kind === "text") delete v.part.text;
+      if (kind === "thinking") delete v.part.thinking;
+      if (kind === "status") v.part = {};
       s.event(kind, text, v.id);
     },
     /** 一截一截地写一段回答；gap 是每截隔多少毫秒。cut 给了就只写到那里，不收尾。 */
@@ -525,7 +532,7 @@ export function chats(s, { pageSize = 60 } = {}) {
     /** 历史晚多久回（毫秒） */
     lag: () => 0,
   };
-  Object.defineProperty(s, "sessions", { get: () => [...all.values()].map(({ events: _e, ...v }) => v) });
+  Object.defineProperty(s, "sessions", { get: () => [...all.values()].map(({ events: _e, part: _p, ...v }) => v) });
   s.on.chat_history = async (m) => {
     const v = all.get(m.session);
     if (!v) return;
@@ -539,6 +546,8 @@ export function chats(s, { pageSize = 60 } = {}) {
       events: v.events.slice(from, end),
       more: from > 0,
       ...(m.before ? { before: m.before } : {}),
+      ...(m.live ? { live: true } : {}),
+      ...(m.live && !m.before && Object.keys(v.part).length ? { so_far: v.part } : {}),
     });
   };
   const start = (v, m, fresh) => {

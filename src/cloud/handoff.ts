@@ -146,7 +146,7 @@ export function onHandoffHistory(session: string, events: { kind: string; text: 
   }
 }
 onReconnect(() => {
-  if (job) control({ t: "chat_history", session: job.session, before: null }).catch(() => {});
+  if (job) control({ t: "chat_history", session: job.session, before: null, live: true }).catch(() => {});
 });
 
 export function resetHandoff() {

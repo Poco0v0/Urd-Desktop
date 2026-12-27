@@ -9,6 +9,10 @@ export type HistoryReply = {
   before?: number | null;
   events?: ChatEvent[];
   more?: boolean;
+  /** 要显示的页（请求里带了 live），服务器原样带回；导出的页没有。老服务器一律没有 */
+  live?: boolean;
+  /** 首页：正在写、还没存成记录的那一段写到了哪里，后面的接着用 delta 推来 */
+  so_far?: { text?: string; thinking?: string } | null;
 };
 
 /** 实时事件。kind 不止下面几种；text 按 kind 是字符串，或 JSON 文本 */

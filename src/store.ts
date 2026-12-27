@@ -185,6 +185,8 @@ let pendingSendSnap: { folder: string; snapId: string } | null = null;
 const turnSnapshots = new Map<string, string | null>();
 const SEND_SNAPSHOT_WAIT_MS = 5000;
 let oldestId: number | undefined;
+/** 这条连接上的服务器会把要显示的页标出来（live）。断线后重新认：下次连上的可能是老服务器 */
+let pagesMarked = false;
 let latestHistory: { events: ChatEvent[]; more: boolean } | null = null;
 /** 先用本机缓存画出来的那一页（服务器回包到了就清掉）；以及这次打开是什么时候点的，记耗时用 */
 let cacheShown: { session: string; events: ChatEvent[] } | null = null;
@@ -291,7 +293,7 @@ export const useC2 = create<C2State>((set, get, api) => {
       });
     }
     const page = msg.session ? peekHistoryHead(msg.session, s.prefs.active) : null;
-    const head = page ? (page.events.at(-1)?.id ?? 0) : undefined;
+    const head = page ? Math.max(0, ...page.events.map((e) => e.id || 0)) : undefined;
     // 其他助手的对话接着发：Claude 的模型和强度只给 Claude，这里换成那个助手自己的（照官方 3e596fc）
     const conv = msg.session ? s.sessions.find((c) => c.id === msg.session) : null;
     if (isOtherAgent(conv))
@@ -517,7 +519,7 @@ export const useC2 = create<C2State>((set, get, api) => {
       });
     const source = local
       ? localPage(id, before, () => !!(stillMain() || stillSplit()))
-      : control({ t: "chat_history", session: id, before: before ?? null });
+      : control({ t: "chat_history", session: id, before: before ?? null, live: true });
     source.catch((e) => failed(e?.message || String(e)));
   };
   /** 主区、分屏往前翻一页。自动翻页不在没进展的游标上重试，也不抢同一对话正在读的导出或摘要；手动翻页照旧取消它们 */
@@ -549,7 +551,10 @@ export const useC2 = create<C2State>((set, get, api) => {
     mark,
     isLocal,
     loadHistory,
-    cancelHistory: () => history.cancelRemote("连接断开了"),
+    cancelHistory() {
+      pagesMarked = false;
+      history.cancelRemote("连接断开了");
+    },
     loadPrefsFromC2,
     giveBack,
     account,
@@ -763,6 +768,7 @@ export const useC2 = create<C2State>((set, get, api) => {
     chatExports.consumeTranscript(v);
   };
 
+  const isWriting = (v: HistoryReply) => !!(v.so_far?.thinking || v.so_far?.text);
   /** 一页历史：首页先对账交接和发件箱，再看是不是导出、摘要要的页，剩下的画到开着这个对话的分屏和主区 */
   const onHistory = (v: HistoryReply, fromLocalPage: boolean) => {
     const s = get();
@@ -770,8 +776,12 @@ export const useC2 = create<C2State>((set, get, api) => {
       onHandoffHistory(v.session, v.events || []);
       onHistoryUsers(s.prefs.active, v.session, v.events || []);
     }
-    // Local archive pages and full exports have independent IPC replies.
-    if (!fromLocalPage && chatExports.consumeHistory(v)) return;
+    // 本机归档翻页不会是导出要的。服务器会标出要显示的页：没标的只能是导出的，取消以后晚到的也不画
+    if (v.live) pagesMarked = true;
+    else if (!fromLocalPage && (chatExports.consumeHistory(v) || pagesMarked)) return;
+    // 有半截回答就是在回答，列表可能还没更新：停止按钮、结束时的收尾都看它
+    if (isWriting(v))
+      set((st) => ({ sessions: st.sessions.map((c) => (c.id === v.session ? { ...c, running: true } : c)) }));
     const page = { events: v.events || [], more: !!v.more };
     if (v.session === s.splitSession && splitTl && (!v.before || v.before === splitOldestId)) {
       showSplitPage(splitTl, v, page);
@@ -781,10 +791,15 @@ export const useC2 = create<C2State>((set, get, api) => {
     showMainPage(tl, v, page);
   };
 
+  /** 半截回答接在记录后面，之后推来的字续着写 */
+  const showSoFar = (target: Timeline, soFar: HistoryReply["so_far"]) => {
+    if (soFar?.thinking) target.apply("thinking_delta", soFar.thinking);
+    if (soFar?.text) target.apply("delta", soFar.text);
+  };
   const showSplitPage = (target: Timeline, v: HistoryReply, page: HistoryPage) => {
     const s = get(),
       evs = page.events;
-    const running = !!s.sessions.find((c) => c.id === s.splitSession)?.running;
+    const running = isWriting(v) || !!s.sessions.find((c) => c.id === s.splitSession)?.running;
     if (v.before) {
       flushSplitStream();
       target.loadPage(evs, true, running, page.more);
@@ -795,6 +810,7 @@ export const useC2 = create<C2State>((set, get, api) => {
       splitHead = page;
       target.loadPage(evs, false, running, page.more);
       if (splitOlder?.events.length) target.loadPage(splitOlder.events, true, running, splitOlder.more);
+      showSoFar(target, v.so_far);
       showReturnNotes(target, s.prefs.active);
       if (!running) target.expireCards();
       for (const e of evs) if (e.kind === "user") removeSplitEcho(e.text, e.at);
@@ -813,7 +829,7 @@ export const useC2 = create<C2State>((set, get, api) => {
   const showMainPage = (target: Timeline, v: HistoryReply, page: HistoryPage) => {
     const s = get(),
       evs = page.events;
-    const cur = s.sessions.find((c) => c.id === s.current);
+    const running = isWriting(v) || !!s.sessions.find((c) => c.id === s.current)?.running;
     const owner = s.prefs.active;
     const retained = v.before ? undefined : rebaseOlder(v.session, owner, page);
     let same = false;
@@ -821,7 +837,7 @@ export const useC2 = create<C2State>((set, get, api) => {
       latestHistory = page;
       savePage(v.session, evs, page.more, owner);
       // 缓存先画的那一页和服务器的一样（对话没在跑、没新内容）：不重画，省得整列闪一下
-      same = !!cacheShown && cacheShown.session === v.session && !cur?.running && samePage(cacheShown.events, evs);
+      same = !!cacheShown && cacheShown.session === v.session && !running && samePage(cacheShown.events, evs);
       if (cachedNotesApplied && cachedNotesApplied.session === v.session) {
         if (same) {
           const shownNotes = new Set(cachedNotesApplied.notes);
@@ -841,8 +857,9 @@ export const useC2 = create<C2State>((set, get, api) => {
     if (!same) {
       if (!v.before) resetStream();
       else flushStream();
-      target.loadPage(evs, !!v.before, !!cur?.running, page.more);
-      if (retained?.events.length) target.loadPage(retained.events, true, !!cur?.running, retained.more);
+      target.loadPage(evs, !!v.before, running, page.more);
+      if (retained?.events.length) target.loadPage(retained.events, true, running, retained.more);
+      showSoFar(target, v.so_far);
       if (!v.before) showReturnNotes(target, owner);
     }
     if (v.before) {
@@ -850,18 +867,12 @@ export const useC2 = create<C2State>((set, get, api) => {
       history.olderArrived(target, v.before, evs[0]?.id);
     }
     oldestId = retained?.events[0]?.id ?? (v.before && !evs.length ? oldestId : evs[0]?.id);
-    if (!v.before && !cur?.running) target.expireCards();
+    if (!v.before && !running) target.expireCards();
     if (!v.before) {
       flushSessionNotes(v.session);
       const lastAt = evs.length ? evs[evs.length - 1].at || 0 : 0;
       noteIdleSession(v.session, lastAt);
-      const idleMsg = checkIdleAdvice(
-        v.session,
-        target.context,
-        !!cur?.running,
-        cloudOn(get()),
-        get().handoff === v.session,
-      );
+      const idleMsg = checkIdleAdvice(v.session, target.context, running, cloudOn(get()), get().handoff === v.session);
       if (idleMsg) target.note(idleMsg, "warn", true);
     }
     const hasMore = retained?.more ?? page.more;

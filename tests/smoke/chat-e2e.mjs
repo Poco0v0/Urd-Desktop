@@ -222,6 +222,37 @@ test("回答到一半断网：重连后接着收，不重复也不缺字", async
   assert.equal(s.count("chat_send"), 1, "同一条消息只发一次");
 });
 
+test("写到一半断网：重连后不等下一个字，前半段已经在；切走再回来也一样", async () => {
+  const { s, c, start } = await scene("half");
+  const text = "这一段写到一半就断了，重连以后服务器想了很久才接着写。",
+    half = [...text].slice(0, 12).join("");
+  let go;
+  const back = new Promise((ok) => {
+    go = ok;
+  });
+  c.add("c-2", "另一个对话", [["user", "别的事"]]);
+  c.reply = async (v) => {
+    await c.write(v, text, { cut: 4 });
+    await until("开头到了界面上", () => said().then((t) => t.some((x) => x.includes("这一段写"))));
+    s.kick();
+    await c.write(v, text, { from: 4, cut: 12, gap: 0 }); // 断着的时候又写了几个字
+    await back;
+    await c.write(v, text, { from: 12 });
+    c.done(v);
+  };
+  await start();
+  await send("写一段");
+  await until("重连", () => s.hellos.length === 2 && s.live);
+  await online();
+  await until("前半段在界面上", async () => q(await said()) === q(["写一段", half]));
+  await pick("另一个对话");
+  await shows("别的事");
+  await pick("写一段");
+  await until("回来还在", async () => q(await said()) === q(["写一段", half]));
+  go();
+  await until("写完", async () => q(await said()) === q(["写一段", text]));
+});
+
 test("断着网点停止：正在跑的命令马上停，连上后补说停的是哪一轮，后来的那一轮不受影响", async () => {
   const { s, c, work, start } = await scene("stop", { folder: true });
   const began = join(work, "began"),
