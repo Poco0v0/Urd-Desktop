@@ -200,9 +200,14 @@ for (const [name, text] of Object.entries(samples)) {
 }
 
 // 几个种子：公式记号出现在后面时，前面几段怎么分块要看前文怎么拼。
-// 一个种子一个用例：四个放在一起在 Windows CI 的 WebKit 上要 23 秒，超过单个用例 15 秒的上限
+// 每个种子 1000 段，分两个用例解析：都是实打实的计算，Windows CI 的 WebKit 上 1000 段要 8～17 秒，
+// 看机器忙不忙，会超过单个用例 15 秒的上限
+const halves = [
+  [1, 500],
+  [501, 1000],
+];
 for (const start of [7, 1, 2, 99])
-  test(`随机拼出来的 1000 段（种子 ${start}）：每个前缀接着切点解析都和从头解析一样`, () => {
+  test.each(halves)(`随机拼出来的第 %i～%i 段（种子 ${start}）：每个前缀接着切点解析都和从头解析一样`, (from, to) => {
     // 固定种子。片段专挑会改前面分块的写法：列表、编号、半截标记、公式、引用、围栏、表格、缩进
     const bits = [
       "- 项",
@@ -275,11 +280,12 @@ for (const start of [7, 1, 2, 99])
     ];
     const docs = new Set<string>();
     const rand = lcg(start);
-    for (let doc = 0; doc < 1000; doc++) {
+    for (let doc = 1; doc <= 1000; doc++) {
       const lines = [LONG, ""];
       for (let i = 0; i < 12; i++) lines.push(bits[rand(bits.length)]);
       const text = lines.join("\n");
       docs.add(text);
+      if (doc < from || doc > to) continue;
       const ends: number[] = [];
       // 每多一个字都看：半截标记（「2」还没写成「2.」）只在某一个前缀上出现
       for (let n = LONG.length; n < text.length; n++) ends.push(n);
@@ -296,90 +302,89 @@ for (const start of [7, 1, 2, 99])
     expect(docs.size, "随机数没有早早循环").toBe(1000);
   });
 
-// 同样 1000 对，分两个用例解析：放在一起在 Windows CI 的 WebKit 上要 13 秒，机器一忙就超过 15 秒的上限
-test.each([
-  [1, 500],
-  [501, 1000],
-])("随机拼出来的回答，第 %i～%i 对：后一段和前一段共用开头几行，接着前一段的切点解析也和从头解析一样", (from, to) => {
-  const bits = [
-    "- 项",
-    "1. 一",
-    "2",
-    "*",
-    "#",
-    "#tag",
-    "**粗**",
-    "> 引用",
-    "$$",
-    "$$x$$",
-    "\\[",
-    "\\]",
-    "x = 1",
-    fence,
-    "    代码",
-    "  续行",
-    "\t",
-    " ",
-    "| a | b |",
-    "|---|---|",
-    "===",
-    "---",
-    "<!--",
-    "-->",
-    "[x",
-    "y]: https://e.com",
-    "[甲][x y]",
-    "</span",
-    "<span",
-    ">",
-    "\u00a0",
-    "# h",
-    "    \u00a0",
-    "a\n[x\n|-|\nx]: u\n",
-    "a\n[x\n|-|\nx]: u",
-    '"t',
-    't"',
-    "(t",
-    "t)",
-    "普通的一句话",
-    "",
-    "",
-    "",
-    "",
-  ];
-  const rand = lcg(5);
-  const doc = (head: string[]) => {
-    const l = [...head];
-    while (l.length < 14) l.push(bits[rand(bits.length)]);
-    return l;
-  };
-  const pairs = new Set<string>();
-  for (let pair = 1; pair <= 1000; pair++) {
-    const a = doc([LONG, ""]);
-    const b = doc(a.slice(0, 2 + rand(12))).join("\n");
-    pairs.add(a.join("\n") + "\0" + b);
-    if (pair < from || pair > to) continue;
-    const ends = (t: string) => Array.from({ length: t.length - LONG.length + 1 }, (_, i) => LONG.length + i);
-    const want = ends(b).map((n) => fresh(b.slice(0, n)));
-    const streamA = () => {
-      forgetStreamCuts();
-      for (const n of ends(a.join("\n"))) mdStreamParts(a.join("\n").slice(0, n));
+test.each(halves)(
+  "随机拼出来的回答，第 %i～%i 对：后一段和前一段共用开头几行，接着前一段的切点解析也和从头解析一样",
+  (from, to) => {
+    const bits = [
+      "- 项",
+      "1. 一",
+      "2",
+      "*",
+      "#",
+      "#tag",
+      "**粗**",
+      "> 引用",
+      "$$",
+      "$$x$$",
+      "\\[",
+      "\\]",
+      "x = 1",
+      fence,
+      "    代码",
+      "  续行",
+      "\t",
+      " ",
+      "| a | b |",
+      "|---|---|",
+      "===",
+      "---",
+      "<!--",
+      "-->",
+      "[x",
+      "y]: https://e.com",
+      "[甲][x y]",
+      "</span",
+      "<span",
+      ">",
+      "\u00a0",
+      "# h",
+      "    \u00a0",
+      "a\n[x\n|-|\nx]: u\n",
+      "a\n[x\n|-|\nx]: u",
+      '"t',
+      't"',
+      "(t",
+      "t)",
+      "普通的一句话",
+      "",
+      "",
+      "",
+      "",
+    ];
+    const rand = lcg(5);
+    const doc = (head: string[]) => {
+      const l = [...head];
+      while (l.length < 14) l.push(bits[rand(bits.length)]);
+      return l;
     };
-    // 另一栏直接给出整段 B；再从头一个字一个字地给
-    streamA();
-    expect(mdStreamParts(b), `第 ${pair} 对整段：${JSON.stringify(b.slice(LONG.length))}`).toEqual(
-      want[want.length - 1],
-    );
-    streamA();
-    ends(b).forEach((n, i) =>
-      expect(
-        mdStreamParts(b.slice(0, n)),
-        `第 ${pair} 对前 ${n} 个字：${JSON.stringify(b.slice(LONG.length))}`,
-      ).toEqual(want[i]),
-    );
-  }
-  expect(pairs.size, "随机数没有早早循环").toBe(1000);
-});
+    const pairs = new Set<string>();
+    for (let pair = 1; pair <= 1000; pair++) {
+      const a = doc([LONG, ""]);
+      const b = doc(a.slice(0, 2 + rand(12))).join("\n");
+      pairs.add(a.join("\n") + "\0" + b);
+      if (pair < from || pair > to) continue;
+      const ends = (t: string) => Array.from({ length: t.length - LONG.length + 1 }, (_, i) => LONG.length + i);
+      const want = ends(b).map((n) => fresh(b.slice(0, n)));
+      const streamA = () => {
+        forgetStreamCuts();
+        for (const n of ends(a.join("\n"))) mdStreamParts(a.join("\n").slice(0, n));
+      };
+      // 另一栏直接给出整段 B；再从头一个字一个字地给
+      streamA();
+      expect(mdStreamParts(b), `第 ${pair} 对整段：${JSON.stringify(b.slice(LONG.length))}`).toEqual(
+        want[want.length - 1],
+      );
+      streamA();
+      ends(b).forEach((n, i) =>
+        expect(
+          mdStreamParts(b.slice(0, n)),
+          `第 ${pair} 对前 ${n} 个字：${JSON.stringify(b.slice(LONG.length))}`,
+        ).toEqual(want[i]),
+      );
+    }
+    expect(pairs.size, "随机数没有早早循环").toBe(1000);
+  },
+);
 
 test("主区和分屏两段回答交替增长：各自的切点互不干扰", () => {
   const [a, b] = [samples.混合, samples.嵌套列表];
