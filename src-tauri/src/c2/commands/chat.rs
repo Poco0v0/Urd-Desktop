@@ -1,6 +1,7 @@
 //! Adapted from c2lycloud/c2-cloud-client 162274b, apps/desktop/src-tauri/src/main.rs.
 //! Apache-2.0, Copyright 2026 The C2 Cloud authors.
 use c2ly_protocol::ClientMsg;
+use serde_json::{json, Value};
 
 /// Conversations: what the user types goes to the server over the live connection.
 #[tauri::command]
@@ -27,13 +28,11 @@ pub(crate) fn chat_send(
 }
 
 #[tauri::command]
-pub(crate) fn chat_stop(session: String) -> Result<(), String> {
-    c2ly_core::chat::send(ClientMsg::ChatStop {
-        session,
-        turn: None,
-        ids: vec![],
-    })
-    .map_err(|e| e.to_string())
+pub(crate) fn stop_here(session: String) -> Value {
+    // The computer's part ends now, line or no line. The server is told now, or by the core once
+    // it is reached again: `known` says it knows which turn that was.
+    let (what, told) = c2ly_core::stop_now(&session, false);
+    json!({ "told": told, "known": what.is_some() })
 }
 
 #[tauri::command]

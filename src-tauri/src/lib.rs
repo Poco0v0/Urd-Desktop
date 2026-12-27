@@ -329,7 +329,7 @@ pub fn run() {
             c2::commands::desktop::open_url,
             c2::commands::desktop::open_in_editor,
             c2::commands::chat::chat_send,
-            c2::commands::chat::chat_stop,
+            c2::commands::chat::stop_here,
             c2::commands::chat::chat_list,
             c2::commands::chat::chat_history,
             c2::commands::ports::port_forward,

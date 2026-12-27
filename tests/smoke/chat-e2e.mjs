@@ -2,7 +2,7 @@
 // 用法（仅 macOS）：node tests/smoke/chat-e2e.mjs <coretest 可执行文件> [只跑名字含这个词的场景]
 // 服务器的回答照真实协议写；真服务器改了协议这里发现不了，发版前仍要用真账号收发一次。
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import {
@@ -220,6 +220,64 @@ test("回答到一半断网：重连后接着收，不重复也不缺字", async
     ["甲", "乙"],
   );
   assert.equal(s.count("chat_send"), 1, "同一条消息只发一次");
+});
+
+test("断着网点停止：正在跑的命令马上停，连上后补说停的是哪一轮，后来的那一轮不受影响", async () => {
+  const { s, c, work, start } = await scene("stop", { folder: true });
+  const began = join(work, "began"),
+    beat = join(work, "beat");
+  s.welcome = { stops: true };
+  c.reply = async (v) => {
+    s.send({ t: "chat_turn", session: v.id, turn: "t1" });
+    c.say(v, "tool_call", 'exec({"command":"build"})');
+    const command = "touch began; while :; do touch beat; sleep 0.1; done";
+    void s.call("exec", { command }, work, { call: "k1", tag: "k1", of: v.id, turn: "t1" });
+  };
+  await start();
+  await send("跑一件长的事");
+  await until("命令跑起来了", () => existsSync(began));
+  s.refuse = () => "this device already has an active session";
+  s.kick();
+  await until("掉线", () => js('return app.useC2.getState().status !== "online"'));
+  // 断着的时候命令照样在跑
+  rmSync(beat, { force: true });
+  await until("命令还在跑", () => existsSync(beat));
+  await js(`document.querySelector('.composer button[aria-label="停止"]').click()`);
+  await sees(/已在这台电脑上停下；连上服务器后会告诉它/);
+  await until("命令停了", async () => {
+    rmSync(beat, { force: true });
+    await delay(500);
+    return !existsSync(beat);
+  });
+  assert.equal(s.count("chat_stop"), 0);
+  s.on.chat_stop = (m) => {
+    s.send({ t: "chat_stopped", session: m.session, turn: m.turn, ids: m.ids });
+    s.send({ t: "chat_turn", session: m.session, turn: "t2" }); // 手机上已经开始了下一轮
+  };
+  s.refuse = () => null;
+  await until("补说停止", () => s.last("chat_stop"), 30_000);
+  assert.equal(s.last("chat_stop").turn, "t1");
+  await online();
+  assert.equal(s.count("chat_stop"), 1, "只说一次，不会再停后来的那一轮");
+});
+
+test("不要自动继续：只取消那一轮，服务器答复了才写已取消", async () => {
+  const { s, c, start } = await scene("resume");
+  s.welcome = { stops: true };
+  c.reply = async (v) => {
+    s.send({ t: "chat_turn", session: v.id, turn: "t1" });
+    c.say(v, "resume_turn", "t1");
+    c.say(v, "resume_at", String(Math.floor(Date.now() / 1000) + 3600));
+    c.done(v);
+  };
+  await start();
+  await send("额度快用完了");
+  await click("不要自动继续");
+  await until("服务器收到取消", () => s.last("chat_stop"));
+  assert.equal(s.last("chat_stop").turn, "t1");
+  assert.doesNotMatch(await js("return app.text()"), /已取消，不会自动继续/);
+  s.send({ t: "chat_stopped", session: s.last("chat_stop").session, turn: "t1", ids: [] });
+  await sees(/已取消，不会自动继续/);
 });
 
 test("消息没送到：连接假死时看得到还在送，重连中写的等连上自动发，都只到一次", async () => {

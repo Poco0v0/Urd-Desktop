@@ -250,6 +250,7 @@ test("什么样的事件都不会抛异常", () => {
     "answer",
     "file",
     "notes_sync",
+    "resume_turn",
     "resume_at",
     "restarted",
     "compaction",

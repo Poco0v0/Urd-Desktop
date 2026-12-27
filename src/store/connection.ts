@@ -23,6 +23,7 @@ interface ConnectionHooks {
   account(): string;
   loadLocal(): void;
   cancelExports(): void;
+  stopsCut(): void;
 }
 
 /** 发送准备期间（拍快照、画附图）分叉、重来的位置改了或取消了：按下发送时的那个已经不算数 */
@@ -31,8 +32,18 @@ export const rewindLost = (fork?: boolean) =>
   `「${fork ? "分叉" : "从这里重来"}」发出时断了线，不确定服务器收到没有（收到的话左边会多出一个新对话）`;
 
 export function bindConnection(set: SetC2, get: GetC2, hooks: ConnectionHooks) {
-  const { mark, isLocal, loadHistory, cancelHistory, loadPrefsFromC2, giveBack, account, loadLocal, cancelExports } =
-    hooks;
+  const {
+    mark,
+    isLocal,
+    loadHistory,
+    cancelHistory,
+    loadPrefsFromC2,
+    giveBack,
+    account,
+    loadLocal,
+    cancelExports,
+    stopsCut,
+  } = hooks;
   const { on, onConn, onInfo, invoke } = transport;
   let resetsAsked = false;
   const refreshHistory = () => {
@@ -88,6 +99,7 @@ export function bindConnection(set: SetC2, get: GetC2, hooks: ConnectionHooks) {
     set({ status: next, ...(stoppedWithError ? { consents: [], consentReplies: new Set<string>() } : {}) });
     if (next !== "online") {
       refusalsCut();
+      stopsCut();
       cancelHistory();
       cancelExports();
       offlineCloudSet();

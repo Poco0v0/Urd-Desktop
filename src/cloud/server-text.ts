@@ -45,6 +45,13 @@ const RULES: Rule[] = [
     /^part of this conversation could not be saved on the server/,
     () => "有一段对话没能存到服务器上：现在看得到，下次打开时可能就没有了。需要的内容请先复制下来。",
   ],
+  [/^the stop could not be /, () => "没能停下，请再点一次停止。"],
+  [
+    /^it was stopped, but the stop could not be /,
+    () => "已经停下，但服务器没能存下这次停止。要是它又开始工作，请再点一次停止。",
+  ],
+  [/^a stop names /, () => "没能停下：要停的消息太多，请再点一次停止。"],
+  [/^this server cannot be told which turn to stop$/, () => "这台服务器还不能只停某一轮。"],
   [
     /^the server is restarting for an update; send this again in a moment$/,
     () => "服务器正在重启更新，请稍后再发一次。",

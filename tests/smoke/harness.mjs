@@ -86,6 +86,8 @@ export async function server(name) {
     refuse: () => null,
     sessions: [],
     usage: {},
+    /** 登录时另外说的，比如 { stops: true }：认得停止说的是哪一轮（0.1.68 起） */
+    welcome: {},
     on: {},
     /** 现在连着的那条 */
     live: null,
@@ -140,7 +142,7 @@ export async function server(name) {
           return setTimeout(() => ws.close(), 50);
         }
         s.live = ws;
-        put({ t: "welcome", proto: hello.proto, server: name, session_id: "s", member: `员工${name}` });
+        put({ t: "welcome", proto: hello.proto, server: name, session_id: "s", member: `员工${name}`, ...s.welcome });
         const zero = { requests: 0, input: 0, cache_write: 0, cache_read: 0, output: 0, compactions: 0, cost_usd: 0 };
         put({
           t: "usage",

@@ -45,7 +45,17 @@ export type Item = { eventId?: number } &
       }
     // 下面两条只有 C2 Cloud 有：交过来的文件（在云端容器里，path 是容器里的路径）；额度重置后自动继续（live 的能取消）
     | { k: "file"; id: number; path: string; name: string; size: number; note: string }
-    | { k: "resume"; id: number; text: string; live: boolean; canceled?: boolean; session: string }
+    // turn：会自动继续的是哪一轮，老服务器不说。asking：取消已经发出，等服务器答复
+    | {
+        k: "resume";
+        id: number;
+        text: string;
+        live: boolean;
+        turn?: string;
+        asking?: boolean;
+        canceled?: boolean;
+        session: string;
+      }
     // 在对话里 @ 点名的其他助手的回答（官方 0.1.63 的 guest 事件）。child 是它自己那个对话，正在答和答完是同一张卡
     | {
         k: "guest";
@@ -188,7 +198,14 @@ function sameItem(a: Item, b: Item): boolean {
     case "file":
       return b.k === "file" && a.path === b.path && a.size === b.size && a.note === b.note;
     case "resume":
-      return b.k === "resume" && a.text === b.text && a.live === b.live && a.canceled === b.canceled;
+      return (
+        b.k === "resume" &&
+        a.text === b.text &&
+        a.live === b.live &&
+        a.turn === b.turn &&
+        a.asking === b.asking &&
+        a.canceled === b.canceled
+      );
     case "guest":
       return b.k === "guest" && a.child === b.child && a.state === b.state && a.text === b.text && a.error === b.error;
   }
@@ -256,6 +273,7 @@ export class Timeline {
   private firstTurn: { user: number; results: number } | null = null;
   /** 没在运行的 MCP 服务 → 说这件事的那条提示，每个只说一次 */
   private mcpOff = new Map<string, number>();
+  private resumeTurn = "";
   private head = new PageHead();
   /** 最近一个 mark 事件（原版 app.js 的 lastMark）。发消息时记进快照，以后按它找这一轮的快照 */
   lastMark: string | null | undefined;
@@ -423,6 +441,17 @@ export class Timeline {
   cancelResume(id: number) {
     const i = this.items.findIndex((it) => it.k === "resume" && it.id === id);
     if (i >= 0) this.set(i, { ...(this.items[i] as Extract<Item, { k: "resume" }>), canceled: true });
+  }
+  private pushResume(text: string, live: boolean) {
+    const turn = this.resumeTurn || undefined;
+    this.resumeTurn = "";
+    this.push({ k: "resume", id: nid(), text, live, turn, session: this.session });
+  }
+  /** 会自动继续的那一轮的取消办到哪了 */
+  markResume(turn: string, state: { asking: boolean; canceled?: boolean }) {
+    this.items.forEach((it, i) => {
+      if (it.k === "resume" && it.turn === turn && !it.canceled) this.set(i, { ...it, ...state });
+    });
   }
   /** 对话停了：没写完的回答收尾，没回答的卡片失效，没等到报告的子代理不再算运行中（之后真到了照样填上） */
   expireCards() {
@@ -712,14 +741,16 @@ export class Timeline {
         if (n) this.note(n.text, n.err ? "err" : undefined);
         return;
       }
-      case "resume_at": {
-        if (!Number(text)) return;
-        this.push({ k: "resume", id: nid(), text: resumeText(Number(text)), live: !replaying, session: this.session });
+      // 紧接在下面两种之前：会自动继续的是哪一轮
+      case "resume_turn":
+        this.resumeTurn = text;
         return;
-      }
+      case "resume_at":
+        if (Number(text)) this.pushResume(resumeText(Number(text)), !replaying);
+        return;
       // 服务器更新打断了这一轮：重启后它自己接着做，和 resume_at 一样可以取消（照官方 62c191c）
       case "restarted":
-        this.push({ k: "resume", id: nid(), text: RESTARTED, live: !replaying, session: this.session });
+        this.pushResume(RESTARTED, !replaying);
         return;
       case "compaction": {
         const before = Number((text.match(/\((\d+) tokens before\)/) || [])[1]) || this.context;

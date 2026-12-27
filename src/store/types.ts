@@ -307,8 +307,8 @@ export interface C2State {
   // 动作
   downloadCloudFile(path: string): Promise<void>;
   showDownload(path: string): void;
-  /** 额度重置后的自动继续：取消它 */
-  cancelResume(session: string, itemId: number): Promise<void>;
+  /** 额度重置、服务器更新后的自动继续：取消它。turn 是会继续的那一轮，老服务器不说 */
+  cancelResume(session: string, itemId: number, turn?: string): Promise<void>;
   /** 任务到了单次上限：让它接着做 */
   continueTask(session: string): Promise<void>;
   markUnread(id: string): void;

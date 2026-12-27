@@ -4,6 +4,7 @@ import { createWorkspaceActions } from "./store/workspace";
 import { bindActivity, noteToolCall } from "./store/activity";
 import { createSessionList } from "./store/session-list";
 import { createExports } from "./store/exports";
+import { createStops } from "./store/stops";
 import { create } from "zustand";
 import { bindLocalPaths } from "./localpath";
 import { control, isCoreMode, isEmbedded, readParentPrefs, readParentUsage, transport } from "./bridge";
@@ -254,6 +255,22 @@ export const useC2 = create<C2State>((set, get, api) => {
   /** 这个对话用的助手叫什么：Claude、ChatGPT、Gemini（通知、/btw 的背景里用） */
   const whoOf = (session: string | null | undefined) =>
     agentName(get().sessions.find((c) => c.id === session)?.agent || "claude");
+  const stops = createStops({
+    account: () => get().prefs.active,
+    note: (session, text, tone) => get().localNoteFor(session, text, tone),
+    mark(session, turn, state) {
+      if (tl?.session === session) {
+        flushStream();
+        tl.markResume(turn, state);
+        sync();
+      }
+      if (splitTl?.session === session) {
+        flushSplitStream();
+        splitTl.markResume(turn, state);
+        syncSplit();
+      }
+    },
+  });
   const reconnecting = () => ["offline", "connecting", "error"].includes(get().status);
   /** 发消息都走这里。Cloud 的服务器会回确认，没确认的重连后重发；desk 照旧。 */
   const chatSend = (
@@ -538,6 +555,7 @@ export const useC2 = create<C2State>((set, get, api) => {
     account,
     loadLocal,
     cancelExports: () => resetChatExports(),
+    stopsCut: () => stops.cut(),
   });
   const updates = createUpdateSlice(set, get);
   // 刷新后补读原版记着的最近一次额度，不然左下角额度要等 C2 下一次推送才出来
@@ -731,6 +749,10 @@ export const useC2 = create<C2State>((set, get, api) => {
       });
       return;
     }
+    if (v.t === "stopped") {
+      stops.onStopped(v.session, String(v.turn || ""));
+      return;
+    }
     if (v.t === "chat_search_hits") {
       if (v.q !== s.filter) return;
       const hits: Record<string, string> = {};
@@ -899,7 +921,7 @@ export const useC2 = create<C2State>((set, get, api) => {
     }
     if (kind === "error") {
       const text = String(v.text ?? ""),
-        back = onRefused(s.prefs.active, v.session!, text);
+        back = stops.onRefused(v.session!, text) ? undefined : onRefused(s.prefs.active, v.session!, text);
       if (back?.background) {
         giveBack(back, serverText(text));
         return;
@@ -1384,15 +1406,16 @@ export const useC2 = create<C2State>((set, get, api) => {
     exporting: false,
     ...createCloudFilesSlice(set, get),
 
-    async cancelResume(session, itemId) {
+    async cancelResume(session, itemId, turn) {
       try {
-        await control({ t: "chat_stop", session });
+        if (turn) return await stops.cancel(session, turn);
+        await control({ t: "chat_stop", session, turn: "-" }); // 老服务器不说是哪一轮，也不会答复
         tl?.cancelResume(itemId);
         sync();
         splitTl?.cancelResume(itemId);
         syncSplit();
       } catch (e: any) {
-        get().localNoteFor(session, `没能取消：${e?.message || e}`, "err");
+        get().localNoteFor(session, `没能取消：${serverText(String(e?.message || e))}`, "err");
       }
     },
     markUnread(id) {
@@ -1710,7 +1733,7 @@ export const useC2 = create<C2State>((set, get, api) => {
         set({ handoff: null });
         get().localNote("已停下，没有开新对话。");
       } // 只写了一半的摘要不带走
-      if (c) control({ t: "chat_stop", session: c }).catch(() => {});
+      if (c) void stops.stop(c);
     },
     loadOlder(automatic = false) {
       const { current, loading, hasMore } = get();
@@ -1980,7 +2003,7 @@ export const useC2 = create<C2State>((set, get, api) => {
         set({ handoff: null });
         get().localNoteFor(sid, "已停下，没有开新对话。");
       }
-      if (sid) control({ t: "chat_stop", session: sid }).catch(() => {});
+      if (sid) void stops.stop(sid);
     },
     insertDraft(text, opts) {
       set({ draftInsert: { text, seq: ++draftSeq, ...opts } });

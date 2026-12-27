@@ -567,7 +567,16 @@ pub fn desktop_step(app: &AppHandle, tool: &str, what: &str) {
 pub fn control(msg: Value) -> Result<(), String> {
     let msg =
         serde_json::from_value::<c2ly_protocol::ClientMsg>(msg).map_err(|_| "请求格式错误")?;
-    c2ly_core::chat::send(msg).map_err(|_| "尚未连接".into())
+    c2ly_core::chat::send(msg).map_err(not_sent)
+}
+const OFFLINE: &str = "尚未连接";
+/// The core also refuses while connected (a message that was stopped, say): those words are kept.
+fn not_sent(e: impl std::fmt::Display) -> String {
+    let why = e.to_string();
+    if why == "not connected to the server" {
+        return OFFLINE.into();
+    }
+    why
 }
 #[tauri::command]
 pub async fn set_consent(state: State<'_, Core>, mode: String) -> Result<(), String> {
@@ -817,10 +826,12 @@ fn send_tracked(events: &mut Events, mut entry: Value, hold: bool) -> Result<boo
         return Err("消息缺少确认 ID".into());
     };
     let id = id.clone();
-    let sent = c2ly_core::chat::send(msg).is_ok();
-    if !sent && !hold {
-        return Err("尚未连接".into());
-    }
+    let sent = match c2ly_core::chat::send(msg).map_err(not_sent) {
+        Ok(()) => true,
+        // Only a missing line is worth waiting for.
+        Err(why) if hold && why == OFFLINE => false,
+        Err(why) => return Err(why),
+    };
     if !events
         .outbox
         .get(&id)

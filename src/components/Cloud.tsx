@@ -142,7 +142,12 @@ export function ResumeNote({ item }: { item: Extract<Item, { k: "resume" }> }) {
     <div className="note">
       {item.text}
       {item.live && (
-        <button type="button" className="note-act" onClick={() => useC2.getState().cancelResume(item.session, item.id)}>
+        <button
+          type="button"
+          className="note-act"
+          disabled={item.asking}
+          onClick={() => useC2.getState().cancelResume(item.session, item.id, item.turn)}
+        >
           不要自动继续
         </button>
       )}

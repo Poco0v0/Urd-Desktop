@@ -49,6 +49,11 @@ mockIPC(
       fake.sent.push(args.msg);
       return null;
     }
+    // 照 c2ly_core::stop_now：本机的命令总会停；连着就告诉服务器，断着的由核心记着（known）连上再说
+    if (cmd === "stop_here") {
+      if (linked) fake.sent.push({ t: "chat_stop", session: args.session });
+      return { told: linked, known: true };
+    }
     if (cmd === "core_send_tracked") {
       if (!linked && !args.hold) throw "尚未连接";
       const id = args.entry.msg.id;
