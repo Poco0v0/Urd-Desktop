@@ -212,6 +212,8 @@ pub fn run() {
             }
             #[cfg(unix)]
             shell_path::start();
+            #[cfg(windows)]
+            std::thread::spawn(desktop::hidden_console);
             if let Ok(d) = app.path().app_log_dir() {
                 crash::set_dir(d);
             }

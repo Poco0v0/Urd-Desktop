@@ -1,8 +1,9 @@
-//! Claude 用鼠标键盘时，核心自己没管、由 Urd 补上的三件事：
+//! Claude 看屏幕、用鼠标键盘和浏览器时，核心自己没管、由 Urd 补上的四件事：
 //! - 每一步都要用户批准。用户在 Urd 里一点「允许」，Urd 就到了最前面，盖住要操作的窗口，核心随后检查目标时就会拒绝。
 //!   所以弹确认时记下 Urd 后面那个窗口，点了允许先切回去，再让核心动手（`Front`）。
 //! - macOS 上核心按快捷键时没有松开修饰键（`release_modifiers`）。
 //! - macOS 上核心读写剪贴板时没有说明文字是 UTF-8（`utf8_locale`）。
+//! - Windows 上核心截屏、开关浏览器时会弹出终端窗口（`hidden_console`）。
 
 use std::time::{Duration, Instant};
 use tauri::WebviewWindow;
@@ -85,6 +86,40 @@ pub fn utf8_locale() {
     let set = |k| std::env::var_os(k).is_some_and(|v| !v.is_empty());
     if !["LC_ALL", "LC_CTYPE", "LANG"].into_iter().any(set) {
         std::env::set_var("LC_CTYPE", "en_US.UTF-8");
+    }
+}
+
+/// 核心截屏、开关浏览器时起的 PowerShell 和 taskkill 没带 CREATE_NO_WINDOW（到 0.1.70 都是）。装好的 Urd 没有控制台，
+/// Windows 就给它们各开一个终端窗口，还抢到最前面，正好挡住要截的画面。
+/// Urd 先挂上一个没有窗口的控制台，它们就跟着用这个。自己开的控制台总带窗口，只有别的进程的能挂，
+/// 所以借一个 cmd 来开，挂上就停掉它。
+#[cfg(windows)]
+pub fn hidden_console() {
+    use std::io::Read;
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+    use windows::Win32::System::Console::{AttachConsole, GetConsoleCP};
+
+    // 开发版自己就有控制台
+    if unsafe { GetConsoleCP() } != 0 {
+        return;
+    }
+    let attached = Command::new("cmd")
+        .args(["/d", "/c", "pause"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .creation_flags(c2ly_core::CREATE_NO_WINDOW)
+        .spawn()
+        .and_then(|mut cmd| {
+            // pause 的提示出来了，控制台就开好了
+            let ready = cmd.stdout.take().unwrap().read_exact(&mut [0]);
+            let attached = ready.and_then(|()| Ok(unsafe { AttachConsole(cmd.id()) }?));
+            let _ = cmd.kill();
+            let _ = cmd.wait();
+            attached
+        });
+    if let Err(e) = attached {
+        log::warn!("没挂上控制台，Claude 截屏时会弹出终端窗口：{e}");
     }
 }
 
@@ -234,6 +269,53 @@ mod imp {
             }
             SetForegroundWindow(hwnd(id)).as_bool() || active(id)
         }
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use std::os::windows::process::CommandExt;
+    use std::process::Command;
+    use windows::Win32::System::Console::GetConsoleWindow;
+
+    const FIXTURE: &str = "desktop::tests::console_fixture";
+    const ROLE: &str = "URD_CONSOLE_FIXTURE";
+
+    fn fixture(role: &str) -> Command {
+        let mut cmd = Command::new(std::env::current_exe().unwrap());
+        cmd.args(["--exact", FIXTURE, "--ignored", "--nocapture"])
+            .env(ROLE, role);
+        cmd
+    }
+
+    /// 由下面的测试启动：app 是没有控制台的 Urd，tool 是核心起的命令行程序。
+    #[test]
+    #[ignore]
+    fn console_fixture() {
+        match std::env::var(ROLE).as_deref() {
+            Ok("app") => {
+                super::hidden_console();
+                // 和核心一样，不带 CREATE_NO_WINDOW
+                let out = fixture("tool").output().unwrap();
+                println!("{}", String::from_utf8_lossy(&out.stdout));
+            }
+            Ok("tool") => {
+                let window = !unsafe { GetConsoleWindow() }.is_invalid();
+                println!("tool window: {window}");
+            }
+            _ => {}
+        }
+    }
+
+    #[test]
+    fn tools_started_by_the_core_open_no_window() {
+        const DETACHED_PROCESS: u32 = 0x0000_0008; // 装好的 Urd 就没有控制台
+        let out = fixture("app")
+            .creation_flags(DETACHED_PROCESS)
+            .output()
+            .unwrap();
+        let out = String::from_utf8_lossy(&out.stdout);
+        assert!(out.contains("tool window: false"), "{out}");
     }
 }
 
