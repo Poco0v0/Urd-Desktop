@@ -3,6 +3,7 @@
 pub(crate) mod bridge_key;
 pub(crate) mod commands;
 mod identity;
+mod magpie_usage;
 pub(crate) mod mcp_prefs;
 mod settings;
 
@@ -76,6 +77,7 @@ struct Owed {
 const OWED: Duration = Duration::from_secs(600);
 #[derive(Default)]
 struct Events {
+    magpie: magpie_usage::Reporter,
     outbox: BTreeMap<String, Value>,
     generation: u64,
     seq: u64,
@@ -295,6 +297,7 @@ fn report(app: &AppHandle, generation: u64, line: String) {
         return;
     }
     let (name, value) = classify_report_line(line);
+    magpie_usage::observe(&mut events, &name, &value, &app.config().identifier);
     events.settle(&name, &value);
     // 赶在页面知道上线、重发没确认的消息之前。老服务器认不得停的是哪一轮，核心会拦下。
     if name == "c2ly-status" && value == "online" {
