@@ -2,7 +2,7 @@
 
 每一版用户看得到的变化。格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号按[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [未发布]
+## [0.8.3] - 2026-12-29
 
 ### 变更
 
@@ -320,7 +320,9 @@
 
 第一个公开版本：Tauri v2 跨平台桌面壳，带 PDF、OCR 和 Windows 适配，上下文占用明细，推理强度，工作区选择。
 
-[未发布]: https://github.com/Sadlux9527/Urd-Desktop/compare/v0.8.1...HEAD
+[未发布]: https://github.com/Sadlux9527/Urd-Desktop/compare/v0.8.3...HEAD
+[0.8.3]: https://github.com/Sadlux9527/Urd-Desktop/compare/v0.8.2...v0.8.3
+[0.8.2]: https://github.com/Sadlux9527/Urd-Desktop/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/Sadlux9527/Urd-Desktop/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Sadlux9527/Urd-Desktop/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/Sadlux9527/Urd-Desktop/compare/v0.6.0...v0.7.1
